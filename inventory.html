@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Inventory · PrintX + Bazarville</title>
+<style>
+:root{--ink:#0f172a;--ink2:#334155;--mut:#64748b;--line:#e2e8f0;--line2:#f1f5f9;--bg:#f4f6fa;--card:#fff;--acc:#4f46e5;--acc2:#4338ca;--accbg:#eef2ff;--ok:#059669;--okbg:#d1fae5;--warn:#d97706;--warnbg:#fef3c7;--bad:#dc2626;--badbg:#fee2e2;--px:#7c3aed;--pxbg:#ede9fe;--bz:#0d9488;--bzbg:#ccfbf1;--r:12px;--sh:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.06)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* layout */
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100%}
+.side{background:#fff;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:40}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;font-weight:800;font-size:16px;letter-spacing:-.02em}
+.brand .lg{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;display:grid;place-items:center}
+.brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:0}
+.nav{padding:6px 10px;overflow:auto;flex:1}
+.nav h6{margin:14px 10px 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:#94a3b8}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:9px 12px;border-radius:9px;color:var(--ink2);font-weight:600;text-align:left}
+.nav button:hover{background:var(--line2)}.nav button.on{background:var(--accbg);color:var(--acc2)}
+.nav .bd{margin-left:auto;background:var(--badbg);color:var(--bad);font-size:11px;padding:1px 8px;border-radius:99px;font-weight:700}
+.side .foot{padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.burger{display:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px}
+.gsearch{flex:1;min-width:160px;max-width:440px;position:relative}
+.gsearch input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px 9px 36px}
+.gsearch svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.seg{display:inline-flex;background:var(--line2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:7px;font-weight:600;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.sp{flex:1}
+.page{padding:22px 24px 60px;max-width:1500px;width:100%}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.ph h1{margin:0;font-size:22px;letter-spacing:-.02em}.ph p{margin:2px 0 0;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font-weight:600;box-shadow:var(--sh)}
+.btn:hover{border-color:#cbd5e1;background:#fafbfd}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{background:var(--acc2)}
+.btn.dk{background:var(--ink);border-color:var(--ink);color:#fff}.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}.btn.red{color:var(--bad)}.btn.ico{padding:7px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:16px}
+.card>.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line2);font-weight:700}
+.card>.bd2{padding:16px 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);display:flex;gap:14px;align-items:center}
+.kpi .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:var(--accbg);color:var(--acc)}
+.kpi.g .ic{background:var(--okbg);color:var(--ok)}.kpi.w .ic{background:var(--warnbg);color:var(--warn)}.kpi.r .ic{background:var(--badbg);color:var(--bad)}
+.kpi span{display:block;color:var(--mut);font-size:12px;font-weight:600}.kpi b{display:block;font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.g2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:1100px){.g2,.g3{grid-template-columns:1fr}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.tools input,.tools select{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#fff}
+.tools input[type=search]{flex:1;min-width:200px}
+.tw{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:middle}
+th{position:sticky;top:0;background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);z-index:1;font-weight:700}
+th.s{cursor:pointer}th.s:hover{color:var(--ink)}
+tbody tr:hover{background:#fafbff}tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
+.itc{display:flex;align-items:center;gap:11px;min-width:240px}.thumb{width:38px;height:38px;border-radius:9px;background:var(--line2);object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;color:var(--mut);font-size:13px;overflow:hidden}
+.itc b{display:block;max-width:300px;overflow:hidden;text-overflow:ellipsis}.itc small{color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
+.b-PrintX{background:var(--pxbg);color:var(--px)}.b-Bazarville{background:var(--bzbg);color:var(--bz)}
+.s-ok,.p-Received{background:var(--okbg);color:#047857}.s-low,.p-Ordered,.p-Partial{background:var(--warnbg);color:#b45309}.s-out,.p-Cancelled{background:var(--badbg);color:#b91c1c}.p-Draft,.s-arch{background:var(--line2);color:var(--ink2)}
+.in{color:var(--ok);font-weight:700}.outc{color:var(--bad);font-weight:700}
+.bars .r{display:flex;align-items:center;gap:12px;margin:9px 0}.bars .l{width:120px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .t{flex:1;height:9px;background:var(--line2);border-radius:9px;overflow:hidden}.bars .t i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);border-radius:9px}.bars .v{width:90px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.empty{padding:44px 16px;text-align:center;color:var(--mut)}.empty h3{color:var(--ink);margin:0 0 6px}
+.chk{width:16px;height:16px;accent-color:var(--acc)}
+.bulk{display:none;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;margin-bottom:10px}.bulk.on{display:flex}.bulk .btn{background:#1e293b;border-color:#334155;color:#fff;box-shadow:none}
+/* modal + drawer */
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;z-index:60;align-items:center;justify-content:center;padding:16px}.ov.on{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:620px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}.modal.lg{max-width:940px}
+.modal>h2{margin:0;padding:18px 22px;font-size:17px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:2}
+.modal .bdy{padding:18px 22px}.modal .acts{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line2);position:sticky;bottom:0;background:#fff}
+.x{border:0;background:none;color:var(--mut);padding:4px}
+.fg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.fg.c3{grid-template-columns:repeat(3,1fr)}.full{grid-column:1/-1}
+@media(max-width:640px){.fg,.fg.c3{grid-template-columns:1fr}}
+label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+.fi,.modal input:not([type=checkbox]),.modal select,.modal textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff}
+.modal input:focus,.tools input:focus,.tools select:focus,.gsearch input:focus{outline:2px solid #c7d2fe;border-color:var(--acc)}
+.hint{font-size:12px;color:var(--mut);margin-top:5px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;box-shadow:-10px 0 40px rgba(0,0,0,.15);z-index:55;transform:translateX(105%);transition:transform .22s;overflow:auto}.drawer.on{transform:none}
+.drawer .dh{padding:18px 22px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:#fff;z-index:2;display:flex;justify-content:space-between;gap:10px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:13.5px}.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:99px;font-weight:600;z-index:99;display:none;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}.toast.err{background:var(--bad)}
+.mode{font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--warnbg);color:#92400e}.mode.live{background:var(--okbg);color:#065f46}
+.tabs2{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tabs2 button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-weight:600;color:var(--ink2)}.tabs2 button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.back{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:39}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;transform:translateX(-102%);transition:transform .2s;width:260px;box-shadow:none;visibility:hidden}.side.on{visibility:visible;box-shadow:10px 0 30px rgba(0,0,0,.2)}.side.on{transform:none}.back.on{display:block}.burger{display:inline-flex}.page{padding:16px 14px 60px}.bar{padding:10px 14px}}
+@media print{.side,.bar,.tools,.btn,.back,.tabs2,.noprint{display:none!important}.app{display:block}.page{padding:0}.card,.tw{box-shadow:none;border:0}body{background:#fff}}
+</style></head><body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="lg"><svg class="i" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></div><div>Inventory<small>PrintX + Bazarville</small></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot"><span class="mode" id="modeTag"></span><div id="whoami" style="margin-top:8px"></div><button class="btn sm" id="btnOut" style="display:none;margin-top:8px">Logout</button></div>
+  </aside>
+  <div class="back" id="back"></div>
+  <div class="main">
+    <div class="bar">
+      <button class="burger" id="burger"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div class="seg" id="bizSeg"><button data-b="All" class="on">All</button><button data-b="PrintX">PrintX</button><button data-b="Bazarville">Bazarville</button></div>
+      <div class="gsearch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="gq" type="search" placeholder="Search items, SKU, barcode…  ( / )"></div>
+      <div class="sp"></div>
+      <button class="btn" data-act="receive"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Receive</button>
+      <button class="btn" data-act="issue"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Issue</button>
+      <button class="btn pri" id="btnAdd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New item</button>
+    </div>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+<div class="drawer" id="drawer"></div>
+<div id="modals"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" hidden>
+<script>
+/* =====================================================================
+   CONFIG
+   • Leave SUPABASE_URL / SUPABASE_KEY empty  -> DEMO mode (data stays in this browser).
+   • Fill them (and run inventory_setup.sql)  -> LIVE mode: shared database, login required.
+   • BAZARVILLE_* = your Bazarville website's Supabase (public read key) — used only by
+     Settings -> "Import from Bazarville website". Already filled from your site.
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: "", SUPABASE_KEY: "",
+  BAZARVILLE_URL: "https://cktbkyzuuhfpflmgzfzv.supabase.co", BAZARVILLE_KEY: "sb_publishable_2r0mQM0350wgJ0Nti-phaQ_uWz7zesL"
+};
+const CODE128 = ["11011001100", "11001101100", "11001100110", "10010011000", "10010001100", "10001001100", "10011001000", "10011000100", "10001100100", "11001001000", "11001000100", "11000100100", "10110011100", "10011011100", "10011001110", "10111001100", "10011101100", "10011100110", "11001110010", "11001011100", "11001001110", "11011100100", "11001110100", "11101101110", "11101001100", "11100101100", "11100100110", "11101100100", "11100110100", "11100110010", "11011011000", "11011000110", "11000110110", "10100011000", "10001011000", "10001000110", "10110001000", "10001101000", "10001100010", "11010001000", "11000101000", "11000100010", "10110111000", "10110001110", "10001101110", "10111011000", "10111000110", "10001110110", "11101110110", "11010001110", "11000101110", "11011101000", "11011100010", "11011101110", "11101011000", "11101000110", "11100010110", "11101101000", "11101100010", "11100011010", "11101111010", "11001000010", "11110001010", "10100110000", "10100001100", "10010110000", "10010000110", "10000101100", "10000100110", "10110010000", "10110000100", "10011010000", "10011000010", "10000110100", "10000110010", "11000010010", "11001010000", "11110111010", "11000010100", "10001111010", "10100111100", "10010111100", "10010011110", "10111100100", "10011110100", "10011110010", "11110100100", "11110010100", "11110010010", "11011011110", "11011110110", "11110110110", "10101111000", "10100011110", "10001011110", "10111101000", "10111100010", "11110101000", "11110100010", "10111011110", "10111101110", "11101011110", "11110101110", "11010000100", "11010010000", "11010011100"];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+const inr = n => "₹" + num(n).toLocaleString("en-IN", {maximumFractionDigits: 0});
+const fmt = n => num(n).toLocaleString("en-IN", {maximumFractionDigits: 2});
+const dt = s => s ? new Date(s).toLocaleString("en-IN", {day:"2-digit", month:"short", year:"2-digit", hour:"2-digit", minute:"2-digit"}) : "";
+const dOnly = s => s ? new Date(s).toLocaleDateString("en-IN", {day:"2-digit", month:"short", year:"numeric"}) : "";
+const today = () => new Date().toISOString().slice(0,10);
+let toastT; const toast = (m, err) => { const t = $("#toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(()=>t.style.display="none", 3400); };
+
+const ICON = {
+  dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  swap:'<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
+  clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1 1 0 001 .6h8.8a1 1 0 001-.8L20 8H6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c1.8.7 3 2.3 3.4 5.2"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+  alert:'<path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M14.8 9a3 3 0 00-2.8-1.5c-1.7 0-3 1-3 2.3 0 3 6 1.7 6 4.7 0 1.3-1.3 2.3-3 2.3a3.2 3.2 0 01-3-1.6M12 6v1.5M12 16.5V18"/>',
+  x:'<path d="M18 6L6 18M6 6l12 12"/>', plus:'<path d="M12 5v14M5 12h14"/>', print:'<path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a2 2 0 012-2h14a2 2 0 012 2v6a1 1 0 01-1 1h-2"/><rect x="6" y="14" width="12" height="7"/>',
+  down:'<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>', up:'<path d="M12 21V9m0 0l-4 4m4-4l4 4M4 3h16"/>', edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L2 12V2h10l8.6 8.6a2 2 0 010 2.8zM7 7h.01"/>', check:'<path d="M20 6L9 17l-5-5"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24">${ICON[n]||""}</svg>`;
+
+/* ---------- Code 128-B barcode (SVG) ---------- */
+function barcodeSVG(text, h = 46) {
+  text = String(text || ""); const vals = [104]; let sum = 104;
+  for (let i = 0; i < text.length; i++) { let v = text.charCodeAt(i) - 32; if (v < 0 || v > 95) v = 0; vals.push(v); sum += v * (i + 1); }
+  vals.push(sum % 103);
+  const bits = vals.map(v => CODE128[v]).join("") + "1100011101011";
+  let x = 10, out = "";
+  for (let i = 0; i < bits.length;) { let j = i; while (bits[j] === bits[i] && j < bits.length) j++; if (bits[i] === "1") out += `<rect x="${x + i * 1.6}" y="0" width="${(j - i) * 1.6}" height="${h}"/>`; i = j; }
+  const w = bits.length * 1.6 + 20;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="#000">${out}</svg>`;
+}
+
+/* ---------- data layer ---------- */
+const LIVE = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY);
+let session = null; try { session = JSON.parse(localStorage.getItem("inv_session") || "null"); } catch(e){}
+const who = () => session?.user?.email || "counter";
+const TBL = { items: "inv_items", moves: "inv_movements", suppliers: "inv_suppliers", pos: "inv_pos" };
+
+async function rest(path, opt = {}, base) {
+  const url = (base || CONFIG.SUPABASE_URL) + path, key = base ? CONFIG.BAZARVILLE_KEY : CONFIG.SUPABASE_KEY;
+  const r = await fetch(url, { ...opt, headers: { apikey: key, Authorization: "Bearer " + (!base && session?.access_token || key), "Content-Type": "application/json", Prefer: "return=representation", ...(opt.headers||{}) } });
+  const txt = await r.text(); let j; try { j = txt ? JSON.parse(txt) : null; } catch(e){ j = txt; }
+  if (!base && (r.status === 401 || (j && j.code === "PGRST301"))) { session = null; localStorage.removeItem("inv_session"); showLogin(); throw new Error("Please login again"); }
+  if (!r.ok) throw new Error((j && (j.message || j.msg || j.error_description)) || ("Error " + r.status));
+  return j;
+}
+
+const LS = "inv_pro_v1";
+const lget = () => { try { const d = JSON.parse(localStorage.getItem(LS)); if (d) return d; } catch(e){} return { items: [], moves: [], suppliers: [], pos: [], seq: 1 }; };
+const lput = d => localStorage.setItem(LS, JSON.stringify(d));
+
+const DB = {
+  async load() {
+    if (LIVE) {
+      const g = (t, q) => rest("/rest/v1/" + TBL[t] + "?select=*&" + q);
+      const [items, moves, suppliers, pos] = await Promise.all([ g("items","order=name.asc&limit=10000"), g("moves","order=created_at.desc&limit=3000"), g("suppliers","order=name.asc&limit=1000"), g("pos","order=created_at.desc&limit=1000") ]);
+      return { items, moves, suppliers, pos };
+    }
+    const d = lget(); return { items: d.items, moves: d.moves.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0, 3000), suppliers: d.suppliers, pos: d.pos.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)) };
+  },
+  async insert(t, row) {
+    if (LIVE) { const r = await rest("/rest/v1/" + TBL[t], { method: "POST", body: JSON.stringify(row) }); return r[0]; }
+    const d = lget(); if (t === "items" && d.items.some(x => x.business === row.business && x.sku.toLowerCase() === row.sku.toLowerCase())) throw new Error("SKU already exists in " + row.business);
+    const r = { ...row, id: d.seq++, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }; d[t].push(r); lput(d); return r;
+  },
+  async update(t, id, patch) {
+    if (LIVE) { await rest("/rest/v1/" + TBL[t] + "?id=eq." + id, { method: "PATCH", body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }) }); return; }
+    const d = lget(); const i = d[t].findIndex(x => x.id === id); if (i < 0) throw new Error("Not found"); d[t][i] = { ...d[t][i], ...patch, updated_at: new Date().toISOString() }; lput(d);
+  },
+  async remove(t, id) {
+    if (LIVE) { await rest("/rest/v1/" + TBL[t] + "?id=eq." + id, { method: "DELETE" }); return; }
+    const d = lget(); d[t] = d[t].filter(x => x.id !== id); lput(d);
+  },
+  async move(id, type, qty, o = {}) {           // IN / OUT / ADJUST(qty = new counted total)
+    if (LIVE) { await rest("/rest/v1/rpc/inv_move", { method: "POST", body: JSON.stringify({ p_item: id, p_type: type, p_qty: qty, p_reason: o.reason || "", p_ref: o.ref || "", p_note: o.note || "", p_by: who() }) }); return; }
+    const d = lget(); const it = d.items.find(x => x.id === id); if (!it) throw new Error("Item not found");
+    const delta = type === "IN" ? Math.abs(qty) : type === "OUT" ? -Math.abs(qty) : qty - it.qty;
+    if (it.qty + delta < 0) throw new Error("Not enough stock (have " + fmt(it.qty) + ")");
+    it.qty += delta; it.updated_at = new Date().toISOString();
+    d.moves.push({ id: d.seq++, item_id: it.id, business: it.business, sku: it.sku, item_name: it.name + (it.variant ? " — " + it.variant : ""), type, reason: o.reason || "", ref: o.ref || "", delta, balance_after: it.qty, note: o.note || "", by_user: who(), created_at: it.updated_at }); lput(d);
+  },
+  async transfer(id, qty, to, o = {}) {
+    if (LIVE) { await rest("/rest/v1/rpc/inv_transfer", { method: "POST", body: JSON.stringify({ p_item: id, p_qty: qty, p_to: to, p_ref: o.ref || "", p_note: o.note || "", p_by: who() }) }); return; }
+    const d = lget(); const a = d.items.find(x => x.id === id); if (!a) throw new Error("Item not found");
+    if (a.business === to) throw new Error("Pick the other business"); if (qty <= 0 || a.qty < qty) throw new Error("Not enough stock to transfer");
+    let b = d.items.find(x => x.business === to && x.sku.toLowerCase() === a.sku.toLowerCase()); const now = new Date().toISOString();
+    if (!b) { b = { ...a, id: d.seq++, business: to, qty: 0, location: "", created_at: now }; d.items.push(b); }
+    a.qty -= qty; b.qty += qty; a.updated_at = b.updated_at = now; const n = o.note ? " — " + o.note : "", nm = x => x.name + (x.variant ? " — " + x.variant : "");
+    d.moves.push({ id: d.seq++, item_id: a.id, business: a.business, sku: a.sku, item_name: nm(a), type: "TRANSFER_OUT", reason: "Transfer", ref: o.ref || "", delta: -qty, balance_after: a.qty, note: "To " + to + n, by_user: who(), created_at: now },
+                 { id: d.seq++, item_id: b.id, business: b.business, sku: b.sku, item_name: nm(b), type: "TRANSFER_IN", reason: "Transfer", ref: o.ref || "", delta: qty, balance_after: b.qty, note: "From " + a.business + n, by_user: who(), created_at: now }); lput(d);
+  },
+  /* bulk create / update (CSV + website import). rows = full item objects incl. qty. */
+  async bulk(rows, overwriteQty, note) {
+    let add = 0, upd = 0, bad = 0; const byKey = new Map(S.items.map(i => [i.business + "|" + i.sku.toLowerCase(), i]));
+    const fresh = [], seen = new Set();
+    for (const r of rows) {
+      const k = r.business + "|" + r.sku.toLowerCase(); if (seen.has(k)) { bad++; continue; } seen.add(k);
+      const ex = byKey.get(k); const { qty, ...det } = r;
+      if (ex) { try { await DB.update("items", ex.id, det); if (overwriteQty && num(qty) !== num(ex.qty)) await DB.move(ex.id, "ADJUST", num(qty), { reason: "Stock-take", note: note || "Imported count" }); upd++; } catch(e) { bad++; } }
+      else fresh.push(r);
+    }
+    if (!fresh.length) return { add, upd, bad };
+    if (LIVE) {
+      for (let i = 0; i < fresh.length; i += 200) {
+        const chunk = fresh.slice(i, i + 200); const ins = await rest("/rest/v1/inv_items", { method: "POST", body: JSON.stringify(chunk) });
+        const mv = ins.filter(x => num(x.qty) > 0).map(x => ({ item_id: x.id, business: x.business, sku: x.sku, item_name: x.name + (x.variant ? " — " + x.variant : ""), type: "IN", reason: "Opening stock", ref: "", delta: x.qty, balance_after: x.qty, note: note || "Opening stock", by_user: who() }));
+        if (mv.length) await rest("/rest/v1/inv_movements", { method: "POST", body: JSON.stringify(mv) }); add += ins.length;
+      }
+    } else {
+      const d = lget(); const now = new Date().toISOString();
+      for (const r of fresh) { const row = { ...r, qty: num(r.qty), id: d.seq++, created_at: now, updated_at: now }; d.items.push(row); add++;
+        if (row.qty > 0) d.moves.push({ id: d.seq++, item_id: row.id, business: row.business, sku: row.sku, item_name: row.name + (row.variant ? " — " + row.variant : ""), type: "IN", reason: "Opening stock", ref: "", delta: row.qty, balance_after: row.qty, note: note || "Opening stock", by_user: who(), created_at: now }); }
+      lput(d);
+    }
+    return { add, upd, bad };
+  }
+};
+
+/* ---------- state ---------- */
+const S = { items: [], moves: [], suppliers: [], pos: [], biz: "All", view: "dash", q: "", cat: "", st: "", sup: "", arch: false, sort: "name", dir: 1, sel: new Set(), mq: "", mtype: "", mf: "", mt: "", rep: "value", repDays: 30, itemView: "table", poq: "", postat: "" };
+const active = i => i.status !== "archived";
+const status = it => num(it.qty) <= 0 ? "out" : (num(it.qty) <= num(it.reorder) ? "low" : "ok");
+const stLabel = { ok: "In stock", low: "Low stock", out: "Out of stock" };
+const scoped = (all) => S.items.filter(i => (S.biz === "All" || i.business === S.biz) && (all || active(i)));
+const iname = i => i.name + (i.variant ? " — " + i.variant : "");
+const itemById = id => S.items.find(i => i.id === id);
+const lowList = () => scoped().filter(i => status(i) !== "ok");
+const catList = () => [...new Set(S.items.map(i => i.category).filter(Boolean))].sort();
+const thumb = i => i.image ? `<img class="thumb" src="${esc(i.image)}" loading="lazy" onerror="this.outerHTML='<div class=thumb>${esc((i.name||'?')[0].toUpperCase())}</div>'">` : `<div class="thumb">${esc((i.name || "?")[0].toUpperCase())}</div>`;
+
+async function reload(keepView) { try { const d = await DB.load(); Object.assign(S, d); render(); } catch(e) { toast(e.message, true); } }
+
+/* ---------- modal helper ---------- */
+function modal(title, body, acts, lg) {
+  closeModal(); const m = document.createElement("div"); m.className = "ov on"; m.id = "ovM";
+  m.innerHTML = `<div class="modal ${lg ? "lg" : ""}"><h2>${title}<button class="x" data-closem>${ic("x")}</button></h2><div class="bdy">${body}</div>${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
+  m.addEventListener("mousedown", e => { if (e.target === m) closeModal(); }); document.addEventListener("keydown", escKey); $("#modals").appendChild(m); return m;
+}
+const escKey = e => { if (e.key === "Escape") { closeModal(); closeDrawer(); } };
+function closeModal() { $("#ovM")?.remove(); document.removeEventListener("keydown", escKey); }
+function closeDrawer() { $("#drawer").classList.remove("on"); }
+document.addEventListener("click", e => { if (e.target.closest("[data-closem]")) closeModal(); if (e.target.closest("[data-closed]")) closeDrawer(); });
+function csvDownload(name, rows) { const e2 = v => { v = String(v ?? ""); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const blob = new Blob(["﻿" + rows.map(r => r.map(e2).join(",")).join("\n")], { type: "text/csv" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function csvParse(t) { const rows = []; let r = [], f = "", q = false; t = t.replace(/^﻿/, ""); for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i+1] === "\n") i++; r.push(f); f = ""; if (r.some(x => x !== "")) rows.push(r); r = []; } else f += c; } r.push(f); if (r.some(x => x !== "")) rows.push(r); return rows; }
+const bizPill = b => `<span class="pill b-${b}">${b}</span>`;
+const stPill = i => active(i) ? `<span class="pill s-${status(i)}">${stLabel[status(i)]}</span>` : `<span class="pill s-arch">Archived</span>`;
+
+/* ============================ VIEWS ============================ */
+const NAV = [["dash","Dashboard","dash"],["items","Items","box"],["ops","Stock operations","swap"],["take","Stock take","clip"],["pos","Purchase orders","cart"],["sup","Suppliers","users"],["moves","Movements","list"],["rep","Reports","chart"],["set","Settings","gear"]];
+function render() {
+  $("#modeTag").textContent = LIVE ? "● LIVE · shared DB" : "DEMO · this browser only"; $("#modeTag").className = "mode" + (LIVE ? " live" : "");
+  $("#whoami").textContent = LIVE ? who() : "Data saved in this browser";
+  $$("#bizSeg button").forEach(b => b.classList.toggle("on", b.dataset.b === S.biz));
+  const low = lowList().length, openPo = S.pos.filter(p => p.status === "Ordered" || p.status === "Partial").length;
+  $("#nav").innerHTML = `<h6>Overview</h6>` + NAV.map(([k, t, i], n) => (k === "ops" ? "<h6>Operations</h6>" : k === "rep" ? "<h6>Insights</h6>" : "") + `<button data-nav="${k}" class="${S.view === k ? "on" : ""}">${ic(i)}${t}${k === "items" && low ? `<span class="bd">${low}</span>` : ""}${k === "pos" && openPo ? `<span class="bd" style="background:var(--warnbg);color:var(--warn)">${openPo}</span>` : ""}</button>`).join("");
+  const V = { dash: vDash, items: vItems, ops: vOps, take: vTake, pos: vPos, sup: vSup, moves: vMoves, rep: vRep, set: vSet }; (V[S.view] || vDash)();
+}
+function head(t, sub, actions) { return `<div class="ph"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ""}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${actions || ""}</div></div>`; }
+const kpi = (ic2, label, val, cls = "") => `<div class="kpi ${cls}"><div class="ic">${ic(ic2)}</div><div><span>${label}</span><b>${val}</b></div></div>`;
+const statsOf = L => ({ sku: L.length, units: L.reduce((a, i) => a + num(i.qty), 0), val: L.reduce((a, i) => a + num(i.qty) * num(i.cost), 0), retail: L.reduce((a, i) => a + num(i.qty) * num(i.price), 0), low: L.filter(i => status(i) === "low").length, out: L.filter(i => status(i) === "out").length });
+
+/* ---------- Dashboard ---------- */
+function vDash() {
+  if (!S.items.length) { $("#page").innerHTML = head("Dashboard", "Welcome — your inventory is empty.") + `<div class="card empty"><h3>Let's add your stock</h3><p>Pull everything from the Bazarville website in one click, import a CSV, or add items by hand.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="bzimport">${ic("down")}Import from Bazarville website</button><button class="btn" data-act="csvimport">${ic("up")}Import CSV</button><button class="btn" data-act="newitem">${ic("plus")}Add item</button><button class="btn" data-act="demo">Load sample data</button></div></div>`; return; }
+  const L = scoped(), s = statsOf(L), days = 14, now = new Date(), buckets = [];
+  for (let d = days - 1; d >= 0; d--) { const x = new Date(now); x.setDate(x.getDate() - d); buckets.push({ k: x.toISOString().slice(0, 10), l: x.getDate(), in: 0, out: 0 }); }
+  S.moves.filter(m => S.biz === "All" || m.business === S.biz).forEach(m => { if (m.type.startsWith("TRANSFER")) return; const b = buckets.find(x => x.k === (m.created_at || "").slice(0, 10)); if (b) { if (m.delta > 0) b.in += m.delta; else b.out += -m.delta; } });
+  const mx = Math.max(1, ...buckets.map(b => Math.max(b.in, b.out)));
+  const chart = `<svg viewBox="0 0 ${days * 30} 150" style="width:100%;height:170px">${buckets.map((b, i) => `<rect x="${i * 30 + 3}" y="${125 - b.in / mx * 110}" width="11" height="${b.in / mx * 110}" rx="2" fill="#10b981"><title>${b.k}: in ${fmt(b.in)}</title></rect><rect x="${i * 30 + 15}" y="${125 - b.out / mx * 110}" width="11" height="${b.out / mx * 110}" rx="2" fill="#f97316"><title>${b.k}: out ${fmt(b.out)}</title></rect><text x="${i * 30 + 14}" y="142" font-size="9" text-anchor="middle" fill="#94a3b8">${b.l}</text>`).join("")}</svg>`;
+  const cats = {}; L.forEach(i => { const c = i.category || "Uncategorised"; cats[c] = (cats[c] || 0) + num(i.qty) * num(i.cost); });
+  const ce = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 7), cm = Math.max(1, ...ce.map(x => x[1]));
+  const need = lowList().sort((a, b) => num(a.qty) - num(b.qty)).slice(0, 8);
+  const recent = S.moves.filter(m => S.biz === "All" || m.business === S.biz).slice(0, 8);
+  const openPos = S.pos.filter(p => p.status === "Ordered" || p.status === "Partial").slice(0, 5);
+  let biz = ""; if (S.biz === "All") biz = `<div class="card"><div class="hd">PrintX vs Bazarville</div><div class="tw" style="border:0;box-shadow:none"><table><thead><tr><th>Business</th><th class="n">Items</th><th class="n">Units</th><th class="n">Stock value</th><th class="n">Low</th><th class="n">Out</th></tr></thead><tbody>${["PrintX", "Bazarville"].map(b => { const x = statsOf(S.items.filter(i => i.business === b && active(i))); return `<tr><td>${bizPill(b)}</td><td class="n">${x.sku}</td><td class="n">${fmt(x.units)}</td><td class="n">${inr(x.val)}</td><td class="n">${x.low}</td><td class="n">${x.out}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+  $("#page").innerHTML = head("Dashboard", S.biz === "All" ? "Combined view of PrintX and Bazarville" : S.biz + " inventory") +
+    `<div class="kpis">${kpi("box", "Items (SKUs)", fmt(s.sku))}${kpi("swap", "Total units", fmt(s.units), "g")}${kpi("coin", "Stock value (cost)", inr(s.val))}${kpi("tag", "Retail value", inr(s.retail))}${kpi("alert", "Low stock", s.low, s.low ? "w" : "")}${kpi("x", "Out of stock", s.out, s.out ? "r" : "")}</div>` + biz +
+    `<div class="g2"><div class="card"><div class="hd">Stock in / out — last 14 days <span class="mut" style="font-weight:500;font-size:12px"><span style="color:#10b981">■</span> in &nbsp;<span style="color:#f97316">■</span> out</span></div><div class="bd2">${chart}</div></div>
+    <div class="card"><div class="hd">Stock value by category</div><div class="bd2 bars">${ce.map(([c, v]) => `<div class="r"><div class="l">${esc(c)}</div><div class="t"><i style="width:${v / cm * 100}%"></i></div><div class="v">${inr(v)}</div></div>`).join("") || '<div class="empty">Add costs to see value</div>'}</div></div></div>
+    <div class="g2"><div class="card"><div class="hd">⚠ Needs restocking <button class="btn sm" data-nav="items" data-st="low">View all</button></div>${need.length ? `<div class="tw" style="border:0;box-shadow:none"><table><tbody>${need.map(i => `<tr><td><div class="itc">${thumb(i)}<div><b><a href="#" data-open="${i.id}" style="color:inherit;text-decoration:none">${esc(iname(i))}</a></b><small>${esc(i.sku)} · ${bizPill(i.business)}</small></div></div></td><td>${stPill(i)}</td><td class="n"><b>${fmt(i.qty)}</b> / ${fmt(i.reorder)}</td><td style="text-align:right"><button class="btn sm" data-mv="${i.id}" data-t="IN">+ Receive</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">All stocked up 🎉</div>'}</div>
+    <div><div class="card"><div class="hd">Open purchase orders <button class="btn sm" data-nav="pos">All</button></div>${openPos.length ? openPos.map(p => `<div style="padding:10px 18px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;gap:8px"><div><b>${esc(p.po_no)}</b> <span class="mut">${esc(p.supplier_name || "")}</span><br><small class="mut">Expected ${dOnly(p.expected_date) || "—"}</small></div><span class="pill p-${p.status}">${p.status}</span></div>`).join("") : '<div class="empty" style="padding:22px">No open orders</div>'}</div>
+    <div class="card"><div class="hd">Recent activity <button class="btn sm" data-nav="moves">All</button></div>${recent.map(m => `<div style="padding:9px 18px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(m.item_name)}</b></div><small class="mut">${tLabel[m.type] || m.type}${m.reason ? " · " + esc(m.reason) : ""} · ${dt(m.created_at)}</small></div><b class="${m.delta >= 0 ? "in" : "outc"}">${m.delta >= 0 ? "+" : ""}${fmt(m.delta)}</b></div>`).join("") || '<div class="empty" style="padding:22px">No activity</div>'}</div></div></div>`;
+}
+const tLabel = { IN: "Stock in", OUT: "Stock out", ADJUST: "Count set", TRANSFER_IN: "Transfer in", TRANSFER_OUT: "Transfer out" };
+
+/* ---------- Items ---------- */
+function filteredItems() {
+  let L = scoped(S.arch).filter(i => (!S.q || (iname(i) + " " + i.sku + " " + (i.barcode || "") + " " + (i.supplier || "") + " " + (i.location || "") + " " + (i.brand || "")).toLowerCase().includes(S.q.toLowerCase())) && (!S.cat || i.category === S.cat) && (!S.st || (S.st === "arch" ? !active(i) : status(i) === S.st)) && (!S.sup || i.supplier === S.sup));
+  const key = { name: i => iname(i).toLowerCase(), sku: i => i.sku.toLowerCase(), qty: i => num(i.qty), value: i => num(i.qty) * num(i.cost), business: i => i.business, category: i => (i.category || "").toLowerCase(), price: i => num(i.price), updated: i => i.updated_at || "" }[S.sort] || (i => iname(i).toLowerCase());
+  return L.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * S.dir);
+}
+function vItems() {
+  const L = filteredItems(), cats = catList(), sups = [...new Set(S.items.map(i => i.supplier).filter(Boolean))].sort();
+  const th = (k, t, n) => `<th class="s ${n ? "n" : ""}" data-sort="${k}">${t}${S.sort === k ? (S.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+  const rows = L.slice(0, 600).map(i => `<tr><td><input type="checkbox" class="chk" data-sel="${i.id}" ${S.sel.has(i.id) ? "checked" : ""}></td><td><div class="itc">${thumb(i)}<div><b><a href="#" data-open="${i.id}" style="color:inherit;text-decoration:none">${esc(i.name)}</a></b><small>${i.variant ? esc(i.variant) + " · " : ""}${esc(i.sku)}</small></div></div></td><td>${bizPill(i.business)}</td><td>${esc(i.category)}</td><td class="n"><b>${fmt(i.qty)}</b> <span class="mut">${esc(i.unit)}</span></td><td>${stPill(i)}</td><td class="n">${inr(i.cost)}</td><td class="n">${inr(i.price)}</td><td class="n">${inr(num(i.qty) * num(i.cost))}</td><td>${esc(i.location)}</td><td style="text-align:right"><button class="btn sm" data-mv="${i.id}" data-t="IN">+ In</button> <button class="btn sm" data-mv="${i.id}" data-t="OUT">− Out</button> <button class="btn sm ico" data-edit="${i.id}" title="Edit">${ic("edit")}</button></td></tr>`).join("");
+  $("#page").innerHTML = head("Items", `${L.length} item${L.length === 1 ? "" : "s"} · ${S.biz === "All" ? "PrintX + Bazarville" : S.biz}`, `<button class="btn" data-act="export">${ic("down")}Export</button><button class="btn" data-act="csvimport">${ic("up")}Import CSV</button><button class="btn pri" data-act="newitem">${ic("plus")}New item</button>`) +
+    `<div class="tools"><input type="search" id="fq" placeholder="Search name, SKU, barcode, brand, supplier, location…" value="${esc(S.q)}"><select id="fcat"><option value="">All categories</option>${cats.map(c => `<option ${S.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><select id="fst"><option value="">Any status</option><option value="ok" ${S.st === "ok" ? "selected" : ""}>In stock</option><option value="low" ${S.st === "low" ? "selected" : ""}>Low stock</option><option value="out" ${S.st === "out" ? "selected" : ""}>Out of stock</option><option value="arch" ${S.st === "arch" ? "selected" : ""}>Archived</option></select><select id="fsup"><option value="">All suppliers</option>${sups.map(c => `<option ${S.sup === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" id="farch" ${S.arch ? "checked" : ""}> show archived</label></div>
+    <div class="bulk ${S.sel.size ? "on" : ""}" id="bulk"><b>${S.sel.size} selected</b><button class="btn sm" data-act="bulklabels">${ic("print")}Print labels</button><button class="btn sm" data-act="bulkcat">${ic("tag")}Set category</button><button class="btn sm" data-act="bulksup">Set supplier</button><button class="btn sm" data-act="bulkarch">Archive</button><button class="btn sm" data-act="bulkexp">Export selected</button><button class="btn sm" data-act="bulkclr">Clear</button></div>
+    <div class="tw" style="max-height:calc(100vh - 250px)"><table><thead><tr><th><input type="checkbox" class="chk" id="selAll"></th>${th("name", "Item")}${th("business", "Business")}${th("category", "Category")}${th("qty", "In stock", 1)}<th>Status</th>${th("cost", "Cost", 1)}${th("price", "Price", 1)}${th("value", "Value", 1)}<th>Location</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="11" class="empty">No items match</td></tr>`}</tbody></table></div>${L.length > 600 ? `<p class="mut">Showing first 600 — refine the search to see more.</p>` : ""}`;
+  const q = $("#fq"); q.oninput = e => { S.q = e.target.value; const p = e.target.selectionStart; vItems(); const n = $("#fq"); n.focus(); n.setSelectionRange(p, p); };
+  $("#fcat").onchange = e => { S.cat = e.target.value; vItems(); }; $("#fst").onchange = e => { S.st = e.target.value; vItems(); }; $("#fsup").onchange = e => { S.sup = e.target.value; vItems(); }; $("#farch").onchange = e => { S.arch = e.target.checked; vItems(); };
+  $("#selAll").onchange = e => { L.slice(0, 600).forEach(i => e.target.checked ? S.sel.add(i.id) : S.sel.delete(i.id)); vItems(); };
+}
+
+/* ---------- Item drawer ---------- */
+function openItem(id) {
+  const i = itemById(id); if (!i) return; const mv = S.moves.filter(m => m.item_id === id).slice(0, 25);
+  $("#drawer").innerHTML = `<div class="dh"><div style="display:flex;gap:12px;align-items:center;min-width:0">${thumb(i)}<div style="min-width:0"><b style="font-size:16px">${esc(i.name)}</b><div class="mut">${i.variant ? esc(i.variant) + " · " : ""}${esc(i.sku)}</div></div></div><button class="x" data-closed>${ic("x")}</button></div>
+  <div style="padding:18px 22px"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">${bizPill(i.business)} ${stPill(i)}</div>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:10px">${[["On hand", fmt(i.qty) + " " + i.unit], ["Value (cost)", inr(num(i.qty) * num(i.cost))], ["Reorder at", fmt(i.reorder)]].map(([a, b]) => `<div class="kpi" style="display:block;padding:12px"><span>${a}</span><b style="font-size:17px">${b}</b></div>`).join("")}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px"><button class="btn sm pri" data-mv="${i.id}" data-t="IN">+ Receive</button><button class="btn sm" data-mv="${i.id}" data-t="OUT">− Issue</button><button class="btn sm" data-mv="${i.id}" data-t="ADJUST">Count</button><button class="btn sm" data-mv="${i.id}" data-t="TRANSFER">Transfer</button><button class="btn sm" data-edit="${i.id}">${ic("edit")}Edit</button><button class="btn sm" data-label="${i.id}">${ic("print")}Label</button><button class="btn sm" data-arch="${i.id}">${active(i) ? "Archive" : "Restore"}</button><button class="btn sm red" data-del="${i.id}">${ic("trash")}</button></div>
+  <dl class="kv"><dt>Category</dt><dd>${esc(i.category) || "—"}</dd><dt>Brand</dt><dd>${esc(i.brand) || "—"}</dd><dt>Barcode</dt><dd>${esc(i.barcode) || "—"}</dd><dt>HSN / GST</dt><dd>${esc(i.hsn) || "—"} · ${num(i.gst)}%</dd><dt>Cost / Price</dt><dd>${inr(i.cost)} / ${inr(i.price)}</dd><dt>Margin</dt><dd>${num(i.price) > 0 ? fmt((num(i.price) - num(i.cost)) / num(i.price) * 100) + "%" : "—"}</dd><dt>Location</dt><dd>${esc(i.location) || "—"}</dd><dt>Supplier</dt><dd>${esc(i.supplier) || "—"}</dd><dt>Reorder qty</dt><dd>${fmt(i.reorder_qty)}</dd><dt>Notes</dt><dd style="font-weight:500">${esc(i.notes) || "—"}</dd><dt>Updated</dt><dd>${dt(i.updated_at)}</dd></dl>
+  <h3 style="margin:22px 0 8px">Stock history</h3>${mv.length ? `<div class="tw"><table><tbody>${mv.map(m => `<tr><td>${dt(m.created_at)}<br><small class="mut">${esc(m.by_user)}</small></td><td>${tLabel[m.type] || m.type}<br><small class="mut">${esc(m.reason || "")} ${esc(m.ref || "")} ${esc(m.note || "")}</small></td><td class="n ${m.delta >= 0 ? "in" : "outc"}">${m.delta >= 0 ? "+" : ""}${fmt(m.delta)}</td><td class="n mut">${fmt(m.balance_after)}</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">No movements yet</div>'}</div>`;
+  $("#drawer").classList.add("on");
+}
+
+/* ---------- Item form ---------- */
+const GST = [0, 5, 12, 18, 28];
+function itemForm(it) {
+  const f = (l, h, c) => `<div class="${c || ""}"><label>${l}</label>${h}</div>`;
+  const sups = S.suppliers.map(s => s.name);
+  const m = modal(it ? "Edit item" : "New item", `<form id="fItem"><div class="fg">
+    ${f("Business *", `<select id="i_business" ${it ? "disabled" : ""}><option>PrintX</option><option>Bazarville</option></select>`)}${f("SKU / item code *", `<div style="display:flex;gap:6px"><input id="i_sku" required ${it ? "disabled" : ""}><button type="button" class="btn sm" id="genSku" ${it ? "disabled" : ""}>Auto</button></div>`)}
+    ${f("Item name *", `<input id="i_name" required>`, "full")}
+    ${f("Variant (colour / size)", `<input id="i_variant" placeholder="e.g. Lavender / M">`)}${f("Barcode (optional)", `<input id="i_barcode" placeholder="scan or type — defaults to SKU on labels">`)}
+    ${f("Category", `<input id="i_category" list="catL">`)}${f("Brand", `<input id="i_brand">`)}
+    ${f("Unit", `<select id="i_unit">${["pcs", "kg", "g", "m", "box", "pack", "ream", "set", "ltr", "roll"].map(u => `<option>${u}</option>`).join("")}</select>`)}${f("HSN code", `<input id="i_hsn">`)}
+    ${f("GST %", `<select id="i_gst">${GST.map(g => `<option>${g}</option>`).join("")}</select>`)}${f("Supplier", `<input id="i_supplier" list="supL">`)}
+    ${f("Cost price (₹)", `<input id="i_cost" type="number" min="0" step="any">`)}${f("Selling price (₹)", `<input id="i_price" type="number" min="0" step="any">`)}
+    ${f(it ? "Current stock (change via Receive / Issue)" : "Opening stock", `<input id="i_qty" type="number" min="0" step="any" ${it ? "disabled" : ""}>`)}${f("Storage location (godown / rack / bin)", `<input id="i_location">`)}
+    ${f("Reorder level (low-stock alert)", `<input id="i_reorder" type="number" min="0" step="any">`)}${f("Reorder quantity (usual order size)", `<input id="i_rq" type="number" min="0" step="any">`)}
+    ${f("Image URL", `<input id="i_image" placeholder="https://…">`, "full")}${f("Notes", `<textarea id="i_notes" rows="2"></textarea>`, "full")}
+  </div><datalist id="catL">${catList().map(c => `<option value="${esc(c)}">`).join("")}</datalist><datalist id="supL">${sups.map(c => `<option value="${esc(c)}">`).join("")}</datalist></form>`,
+    `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="saveItem">${it ? "Save changes" : "Create item"}</button>`);
+  const set = (k, v) => $("#i_" + k).value = v ?? "";
+  set("business", it?.business || (S.biz !== "All" ? S.biz : "PrintX")); ["sku", "name", "variant", "barcode", "category", "brand", "hsn", "supplier", "location", "image", "notes"].forEach(k => set(k, it?.[k]));
+  set("unit", it?.unit || "pcs"); set("gst", it?.gst ?? 0); set("cost", it?.cost ?? 0); set("price", it?.price ?? 0); set("qty", it?.qty ?? 0); set("reorder", it?.reorder ?? 5); set("rq", it?.reorder_qty ?? 0);
+  $("#genSku").onclick = () => { const p = $("#i_business").value === "PrintX" ? "PX" : "BZ", base = ($("#i_name").value || "ITEM").replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase(); $("#i_sku").value = `${p}-${base}-${String(Math.floor(Math.random() * 9000) + 1000)}`; };
+  $("#saveItem").onclick = async () => {
+    const g = k => $("#i_" + k).value.trim(), row = { business: g("business"), sku: g("sku"), name: g("name"), variant: g("variant"), barcode: g("barcode"), category: g("category"), brand: g("brand"), unit: g("unit"), hsn: g("hsn"), gst: num(g("gst")), supplier: g("supplier"), cost: num(g("cost")), price: num(g("price")), location: g("location"), reorder: num(g("reorder")), reorder_qty: num(g("rq")), image: g("image"), notes: g("notes"), status: it?.status || "active" };
+    if (!row.sku || !row.name) return toast("SKU and item name are required", true);
+    try {
+      if (it) { const { business, sku, ...patch } = row; await DB.update("items", it.id, patch); toast("Item updated"); }
+      else { const q = num(g("qty")); const r = await DB.bulk([{ ...row, qty: q }], false, "Opening stock"); if (r.bad) throw new Error("This SKU already exists in " + row.business); toast("Item created"); }
+      closeModal(); await reload(); if ($("#drawer").classList.contains("on") && it) openItem(it.id);
+    } catch(err) { toast(/duplicate|exists/i.test(err.message) ? "This SKU already exists in " + row.business : err.message, true); }
+  };
+  setTimeout(() => $("#i_name").focus(), 60);
+}
+
+/* ---------- Stock operation modal ---------- */
+const REASONS = { IN: ["Purchase", "Customer return", "Opening stock", "Found / correction", "Production output", "Other"], OUT: ["Sale", "Used in production", "Damaged", "Lost / theft", "Sample / gift", "Return to supplier", "Other"], ADJUST: ["Stock-take", "Correction"], TRANSFER: ["Transfer"] };
+function opModal(id, type) {
+  let it = id ? itemById(id) : null, t = type || "IN", labelMap = {};
+  const opts = S.items.filter(active).map(i => { const l = `${i.sku} · ${iname(i)} · ${i.business}`; labelMap[l] = i.id; return `<option value="${esc(l)}">`; }).join("");
+  modal("Stock operation", `<form id="fOp"><div class="fg">
+    <div class="full"><label>Item *</label><input id="o_item" list="oL" placeholder="Search by SKU or name…" autocomplete="off"><datalist id="oL">${opts}</datalist><div class="hint" id="o_cur"></div></div>
+    <div class="full"><label>Operation</label><select id="o_type"><option value="IN">➕ Receive stock (IN)</option><option value="OUT">➖ Issue stock (OUT)</option><option value="ADJUST">✏️ Set counted quantity</option><option value="TRANSFER">🔁 Transfer to other business</option></select></div>
+    <div><label id="o_qL">Quantity *</label><input id="o_qty" type="number" min="0" step="any"></div><div><label>Reason</label><select id="o_reason"></select></div>
+    <div id="o_toW" hidden><label>Transfer to</label><select id="o_to"></select></div>
+    <div><label>Reference (bill / PO / order no.)</label><input id="o_ref"></div><div class="full"><label>Note</label><input id="o_note"></div></div></form>`,
+    `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="saveOp">Save</button>`);
+  const cur = () => { const k = labelMap[$("#o_item").value]; it = k ? itemById(k) : null; $("#o_cur").textContent = it ? `On hand: ${fmt(it.qty)} ${it.unit} · ${it.business}` : ""; $("#o_to").innerHTML = it ? ["PrintX", "Bazarville"].filter(b => b !== it.business).map(b => `<option>${b}</option>`).join("") : ""; };
+  const ty = () => { t = $("#o_type").value; $("#o_reason").innerHTML = REASONS[t].map(r => `<option>${r}</option>`).join(""); $("#o_toW").hidden = t !== "TRANSFER"; $("#o_qL").textContent = t === "ADJUST" ? "Counted quantity (new total) *" : "Quantity *"; };
+  $("#o_item").oninput = cur; $("#o_type").onchange = ty; if (it) $("#o_item").value = `${it.sku} · ${iname(it)} · ${it.business}`; $("#o_type").value = t; cur(); ty(); setTimeout(() => (it ? $("#o_qty") : $("#o_item")).focus(), 60);
+  $("#saveOp").onclick = async () => {
+    cur(); if (!it) return toast("Pick an item from the list", true); const q = num($("#o_qty").value), o = { reason: $("#o_reason").value, ref: $("#o_ref").value.trim(), note: $("#o_note").value.trim() };
+    if (t !== "ADJUST" && q <= 0) return toast("Enter a quantity above 0", true); if (t === "ADJUST" && ($("#o_qty").value === "" || q < 0)) return toast("Enter the counted quantity", true);
+    try { if (t === "TRANSFER") await DB.transfer(it.id, q, $("#o_to").value, o); else await DB.move(it.id, t, q, o); closeModal(); toast("Stock updated"); const keep = $("#drawer").classList.contains("on") ? it.id : 0; await reload(); if (keep) openItem(keep); } catch(err) { toast(err.message, true); }
+  };
+}
+
+/* ---------- Stock operations page ---------- */
+function vOps() {
+  $("#page").innerHTML = head("Stock operations", "Receive, issue, count or transfer stock") + `<div class="g3" style="margin-bottom:16px">${[["down", "Receive stock", "Goods arrived — purchase, return, found", "IN"], ["up", "Issue stock", "Sale, used, damaged, lost, sample", "OUT"], ["clip", "Set counted quantity", "Fix one item after a physical count", "ADJUST"]].map(([i, t, d, k]) => `<div class="card" style="padding:18px;margin:0"><div class="kpi" style="border:0;box-shadow:none;padding:0"><div class="ic">${ic(i)}</div><div><b style="font-size:16px">${t}</b><span>${d}</span></div></div><button class="btn pri" style="margin-top:14px" data-op="${k}">Start</button></div>`).join("")}</div>
+  <div class="card"><div class="hd">Transfer between PrintX ⇄ Bazarville</div><div class="bd2"><p class="mut" style="margin-top:0">Move stock from one business to the other. Both sides get an entry in Movements; the item is created on the other side automatically if needed.</p><button class="btn pri" data-op="TRANSFER">New transfer</button> <button class="btn" data-nav="take">Start a stock take (full count)</button></div></div>
+  <div class="card"><div class="hd">Latest movements</div><div class="tw" style="border:0;box-shadow:none"><table><thead><tr><th>When</th><th>Item</th><th>Type</th><th class="n">Change</th><th class="n">Balance</th><th>By</th></tr></thead><tbody>${S.moves.filter(m => S.biz === "All" || m.business === S.biz).slice(0, 12).map(m => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.item_name)} ${bizPill(m.business)}</td><td>${tLabel[m.type] || m.type}<br><small class="mut">${esc(m.reason || "")}</small></td><td class="n ${m.delta >= 0 ? "in" : "outc"}">${m.delta >= 0 ? "+" : ""}${fmt(m.delta)}</td><td class="n">${fmt(m.balance_after)}</td><td>${esc(m.by_user)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">No movements yet</td></tr>`}</tbody></table></div></div>`;
+}
+
+/* ---------- Stock take ---------- */
+const TK = { cat: "", loc: "", counts: {} };
+function vTake() {
+  const cats = catList(), locs = [...new Set(S.items.map(i => i.location).filter(Boolean))].sort();
+  const L = scoped().filter(i => (!TK.cat || i.category === TK.cat) && (!TK.loc || i.location === TK.loc)).sort((a, b) => (a.location || "").localeCompare(b.location || "") || iname(a).localeCompare(iname(b)));
+  const diffs = L.filter(i => TK.counts[i.id] !== undefined && TK.counts[i.id] !== "" && num(TK.counts[i.id]) !== num(i.qty));
+  $("#page").innerHTML = head("Stock take", "Physically count, enter the counted quantity, then apply — differences are posted as adjustments.", `<button class="btn" data-act="takeprint">${ic("print")}Print count sheet</button><button class="btn pri" id="applyTake" ${diffs.length ? "" : "disabled"}>${ic("check")}Apply ${diffs.length} difference${diffs.length === 1 ? "" : "s"}</button>`) +
+    `<div class="tools"><select id="tcat"><option value="">All categories</option>${cats.map(c => `<option ${TK.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><select id="tloc"><option value="">All locations</option>${locs.map(c => `<option ${TK.loc === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><span class="mut">${L.length} items · ${S.biz}</span></div>
+    <div class="tw" style="max-height:calc(100vh - 240px)"><table><thead><tr><th>Item</th><th>Business</th><th>Location</th><th class="n">System qty</th><th class="n">Counted</th><th class="n">Difference</th></tr></thead><tbody>${L.slice(0, 500).map(i => { const c = TK.counts[i.id], has = c !== undefined && c !== "", d = has ? num(c) - num(i.qty) : 0; return `<tr><td><div class="itc">${thumb(i)}<div><b>${esc(i.name)}</b><small>${i.variant ? esc(i.variant) + " · " : ""}${esc(i.sku)}</small></div></div></td><td>${bizPill(i.business)}</td><td>${esc(i.location)}</td><td class="n">${fmt(i.qty)}</td><td class="n"><input type="number" min="0" step="any" data-cnt="${i.id}" value="${has ? esc(c) : ""}" style="width:92px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px 8px"></td><td class="n ${d > 0 ? "in" : d < 0 ? "outc" : "mut"}">${has ? (d > 0 ? "+" : "") + fmt(d) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">No items</td></tr>`}</tbody></table></div>`;
+  $("#tcat").onchange = e => { TK.cat = e.target.value; vTake(); }; $("#tloc").onchange = e => { TK.loc = e.target.value; vTake(); };
+  $$("[data-cnt]").forEach(inp => { inp.onchange = e => { TK.counts[inp.dataset.cnt] = e.target.value; vTake(); setTimeout(() => { const n = $$("[data-cnt]"); const idx = [...n].findIndex(x => x.dataset.cnt === inp.dataset.cnt); n[idx + 1]?.focus(); }, 0); }; });
+  const ap = $("#applyTake"); if (ap) ap.onclick = async () => { if (!confirm(`Post ${diffs.length} stock adjustment(s)?`)) return; let ok = 0; for (const i of diffs) { try { await DB.move(i.id, "ADJUST", num(TK.counts[i.id]), { reason: "Stock-take", ref: "ST-" + today(), note: "Physical count" }); ok++; } catch(e) { toast(e.message, true); } } TK.counts = {}; toast(ok + " adjustments posted"); await reload(); };
+}
+
+/* ---------- Suppliers ---------- */
+function vSup() {
+  const L = S.suppliers.filter(s => !S.q || (s.name + s.contact + s.phone + s.gst).toLowerCase().includes(S.q.toLowerCase()));
+  $("#page").innerHTML = head("Suppliers", `${S.suppliers.length} supplier${S.suppliers.length === 1 ? "" : "s"}`, `<button class="btn pri" data-act="newsup">${ic("plus")}New supplier</button>`) +
+    `<div class="tw"><table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th><th>GSTIN</th><th class="n">Items</th><th class="n">Open POs</th><th></th></tr></thead><tbody>${L.map(s => `<tr><td><b>${esc(s.name)}</b><br><small class="mut">${esc(s.address || "")}</small></td><td>${esc(s.contact)}</td><td>${esc(s.phone)}</td><td>${esc(s.email)}</td><td>${esc(s.gst)}</td><td class="n">${S.items.filter(i => i.supplier === s.name).length}</td><td class="n">${S.pos.filter(p => p.supplier_id === s.id && (p.status === "Ordered" || p.status === "Partial")).length}</td><td style="text-align:right"><button class="btn sm" data-newpo="${s.id}">New PO</button> <button class="btn sm ico" data-editsup="${s.id}">${ic("edit")}</button> <button class="btn sm ico red" data-delsup="${s.id}">${ic("trash")}</button></td></tr>`).join("") || `<tr><td colspan="8" class="empty">No suppliers yet — add the vendors you buy from.</td></tr>`}</tbody></table></div>`;
+}
+function supForm(s) {
+  const f = (l, k, c) => `<div class="${c || ""}"><label>${l}</label><input id="s_${k}" value="${esc(s?.[k] || "")}"></div>`;
+  modal(s ? "Edit supplier" : "New supplier", `<div class="fg">${f("Supplier name *", "name", "full")}${f("Contact person", "contact")}${f("Phone", "phone")}${f("Email", "email")}${f("GSTIN", "gst")}${f("Address", "address", "full")}${f("Notes", "notes", "full")}</div>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="saveSup">Save</button>`);
+  $("#saveSup").onclick = async () => { const row = {}; ["name", "contact", "phone", "email", "gst", "address", "notes"].forEach(k => row[k] = $("#s_" + k).value.trim()); if (!row.name) return toast("Supplier name is required", true); try { if (s) await DB.update("suppliers", s.id, row); else await DB.insert("suppliers", row); closeModal(); toast("Supplier saved"); await reload(); } catch(e) { toast(e.message, true); } };
+}
+
+/* ---------- Purchase orders ---------- */
+let PO = null;
+const poTotal = p => (p.lines || []).reduce((a, l) => a + num(l.qty) * num(l.rate), 0);
+function vPos() {
+  const L = S.pos.filter(p => (S.biz === "All" || p.business === S.biz) && (!S.postat || p.status === S.postat) && (!S.poq || (p.po_no + (p.supplier_name || "")).toLowerCase().includes(S.poq.toLowerCase())));
+  $("#page").innerHTML = head("Purchase orders", "Order from suppliers and receive goods straight into stock", `<button class="btn pri" data-act="newpo">${ic("plus")}New purchase order</button>`) +
+    `<div class="tools"><input type="search" id="poq" placeholder="Search PO no. or supplier…" value="${esc(S.poq)}"><select id="pst"><option value="">All statuses</option>${["Draft", "Ordered", "Partial", "Received", "Cancelled"].map(x => `<option ${S.postat === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    <div class="tw"><table><thead><tr><th>PO no.</th><th>Supplier</th><th>Business</th><th>Ordered</th><th>Expected</th><th class="n">Lines</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(p => `<tr><td><a href="#" data-viewpo="${p.id}" style="color:var(--acc);font-weight:700;text-decoration:none">${esc(p.po_no)}</a></td><td>${esc(p.supplier_name || "—")}</td><td>${bizPill(p.business)}</td><td>${dOnly(p.order_date)}</td><td>${dOnly(p.expected_date) || "—"}</td><td class="n">${(p.lines || []).length}</td><td class="n">${inr(poTotal(p))}</td><td><span class="pill p-${p.status}">${p.status}</span></td><td style="text-align:right">${p.status === "Ordered" || p.status === "Partial" ? `<button class="btn sm pri" data-recvpo="${p.id}">Receive</button> ` : ""}${p.status === "Draft" || p.status === "Ordered" ? `<button class="btn sm ico" data-editpo="${p.id}">${ic("edit")}</button> ` : ""}<button class="btn sm ico" data-viewpo="${p.id}">${ic("print")}</button></td></tr>`).join("") || `<tr><td colspan="9" class="empty">No purchase orders yet</td></tr>`}</tbody></table></div>`;
+  $("#poq").oninput = e => { S.poq = e.target.value; const p = e.target.selectionStart; vPos(); const n = $("#poq"); n.focus(); n.setSelectionRange(p, p); }; $("#pst").onchange = e => { S.postat = e.target.value; vPos(); };
+}
+function poForm(p, supId) {
+  PO = p ? JSON.parse(JSON.stringify(p)) : { business: S.biz !== "All" ? S.biz : "Bazarville", supplier_id: supId || "", status: "Draft", order_date: today(), expected_date: "", notes: "", lines: [] };
+  if (supId && !p) { const s = S.suppliers.find(x => x.id === Number(supId)); if (s) { PO.supplier_id = s.id; PO.supplier_name = s.name; } }
+  const labelMap = {}; const opts = () => S.items.filter(i => active(i) && i.business === PO.business).map(i => { const l = `${i.sku} · ${iname(i)}`; labelMap[l] = i.id; return `<option value="${esc(l)}">`; }).join("");
+  modal(p ? "Edit " + p.po_no : "New purchase order", `<div class="fg c3"><div><label>Business</label><select id="p_biz"><option>PrintX</option><option>Bazarville</option></select></div><div><label>Supplier</label><select id="p_sup"><option value="">— select —</option>${S.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><div><label>Order date</label><input type="date" id="p_od"></div><div><label>Expected delivery</label><input type="date" id="p_ed"></div><div class="full" style="grid-column:span 2"><label>Notes / terms</label><input id="p_notes"></div></div>
+    <h3 style="margin:18px 0 8px">Items</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="p_item" list="pL" placeholder="Search item to add (SKU or name)…" style="flex:1;min-width:220px;border:1px solid var(--line);border-radius:9px;padding:9px 11px"><datalist id="pL">${opts()}</datalist><button class="btn" id="p_add">${ic("plus")}Add line</button><button class="btn" id="p_low">Add all low-stock</button></div><div id="p_lines"></div>`,
+    `<button class="btn" data-closem>Cancel</button><button class="btn" id="p_draft">Save as draft</button><button class="btn pri" id="p_order">Save &amp; mark ordered</button>`, true);
+  $("#p_biz").value = PO.business; $("#p_sup").value = PO.supplier_id || ""; $("#p_od").value = (PO.order_date || today()).slice(0, 10); $("#p_ed").value = (PO.expected_date || "").slice(0, 10); $("#p_notes").value = PO.notes || "";
+  const draw = () => { $("#p_lines").innerHTML = PO.lines.length ? `<div class="tw"><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate (₹)</th><th class="n">Amount</th><th></th></tr></thead><tbody>${PO.lines.map((l, n) => `<tr><td><b>${esc(l.name)}</b><br><small class="mut">${esc(l.sku)}</small></td><td class="n"><input type="number" min="0" step="any" value="${l.qty}" data-lq="${n}" style="width:80px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px"></td><td class="n"><input type="number" min="0" step="any" value="${l.rate}" data-lr="${n}" style="width:90px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px"></td><td class="n">${inr(num(l.qty) * num(l.rate))}</td><td><button class="btn sm ico red" data-lx="${n}">${ic("x")}</button></td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3" class="n"><b>Total</b></td><td class="n"><b>${inr(poTotal(PO))}</b></td><td></td></tr></tfoot></table></div>` : '<div class="empty">No lines yet</div>'; $$("[data-lq]").forEach(x => x.onchange = e => { PO.lines[x.dataset.lq].qty = num(e.target.value); draw(); }); $$("[data-lr]").forEach(x => x.onchange = e => { PO.lines[x.dataset.lr].rate = num(e.target.value); draw(); }); $$("[data-lx]").forEach(x => x.onclick = () => { PO.lines.splice(x.dataset.lx, 1); draw(); }); };
+  const addItem = (i, q) => { if (PO.lines.some(l => l.item_id === i.id)) return; PO.lines.push({ item_id: i.id, sku: i.sku, name: iname(i), qty: q || num(i.reorder_qty) || 10, rate: num(i.cost), received: 0 }); };
+  $("#p_biz").onchange = e => { PO.business = e.target.value; PO.lines = []; $("#pL").innerHTML = opts(); draw(); };
+  $("#p_add").onclick = () => { opts(); const id = labelMap[$("#p_item").value]; const i = id && itemById(id); if (!i) return toast("Pick an item from the list", true); addItem(i); $("#p_item").value = ""; draw(); };
+  $("#p_low").onclick = () => { S.items.filter(i => active(i) && i.business === PO.business && status(i) !== "ok").forEach(i => addItem(i, Math.max(num(i.reorder_qty), num(i.reorder) * 2 - num(i.qty), 1))); draw(); };
+  const save = async st => {
+    PO.business = $("#p_biz").value; PO.supplier_id = $("#p_sup").value ? Number($("#p_sup").value) : null; PO.supplier_name = S.suppliers.find(s => s.id === PO.supplier_id)?.name || ""; PO.order_date = $("#p_od").value; PO.expected_date = $("#p_ed").value || null; PO.notes = $("#p_notes").value;
+    if (!PO.lines.length) return toast("Add at least one item", true); if (st === "Ordered" && !PO.supplier_id) return toast("Select a supplier before ordering", true);
+    PO.status = st; PO.total = poTotal(PO);
+    try { if (p) { const { id, ...patch } = PO; await DB.update("pos", p.id, patch); } else { const nextNo = "PO-" + String(1 + Math.max(0, ...S.pos.map(x => parseInt(String(x.po_no).replace(/\D/g, "")) || 0))).padStart(4, "0"); PO.po_no = nextNo; await DB.insert("pos", PO); } closeModal(); toast("Purchase order saved"); await reload(); } catch(e) { toast(e.message, true); }
+  };
+  $("#p_draft").onclick = () => save("Draft"); $("#p_order").onclick = () => save("Ordered"); draw();
+}
+function poReceive(id) {
+  const p = S.pos.find(x => x.id === id); if (!p) return;
+  modal("Receive goods — " + p.po_no, `<p class="mut" style="margin-top:0">${esc(p.supplier_name || "")} · enter what actually arrived. Stock is added automatically.</p><div class="tw"><table><thead><tr><th>Item</th><th class="n">Ordered</th><th class="n">Received so far</th><th class="n">Receive now</th></tr></thead><tbody>${p.lines.map((l, n) => `<tr><td><b>${esc(l.name)}</b><br><small class="mut">${esc(l.sku)}</small></td><td class="n">${fmt(l.qty)}</td><td class="n">${fmt(l.received)}</td><td class="n"><input type="number" min="0" step="any" data-rc="${n}" value="${Math.max(0, num(l.qty) - num(l.received))}" style="width:90px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px"></td></tr>`).join("")}</tbody></table></div><div class="fg" style="margin-top:12px"><div><label>Supplier bill / challan no.</label><input id="rc_ref"></div><div><label>Note</label><input id="rc_note"></div></div>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="doRecv">Receive into stock</button>`, true);
+  $("#doRecv").onclick = async () => { const ref = $("#rc_ref").value.trim(), note = $("#rc_note").value.trim(); let n = 0; try { for (const inp of $$("[data-rc]")) { const l = p.lines[inp.dataset.rc], q = num(inp.value); if (q <= 0) continue; if (!itemById(l.item_id)) { toast("Item missing: " + l.name, true); continue; } await DB.move(l.item_id, "IN", q, { reason: "Purchase", ref: p.po_no + (ref ? " / " + ref : ""), note: note || ("Received against " + p.po_no) }); l.received = num(l.received) + q; n++; } const all = p.lines.every(l => num(l.received) >= num(l.qty)); await DB.update("pos", p.id, { lines: p.lines, status: all ? "Received" : "Partial" }); closeModal(); toast(n ? n + " line(s) received into stock" : "Nothing received"); await reload(); } catch(e) { toast(e.message, true); } };
+}
+function poView(id) {
+  const p = S.pos.find(x => x.id === id); if (!p) return; const s = S.suppliers.find(x => x.id === p.supplier_id) || {};
+  modal(p.po_no, `<div id="poPrint" style="font-size:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0;border:0;padding:0;position:static">PURCHASE ORDER</h2><b>${esc(p.po_no)}</b> <span class="pill p-${p.status}">${p.status}</span><br>${bizPill(p.business)}<br><span class="mut">Date: ${dOnly(p.order_date)} · Expected: ${dOnly(p.expected_date) || "—"}</span></div><div style="text-align:right"><b>${esc(p.supplier_name || "—")}</b><br>${esc(s.address || "")}<br>${esc(s.phone || "")} ${esc(s.email || "")}<br>${s.gst ? "GSTIN: " + esc(s.gst) : ""}</div></div>
+  <div class="tw" style="margin-top:14px"><table><thead><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Received</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>${p.lines.map((l, n) => `<tr><td>${n + 1}</td><td>${esc(l.name)}<br><small class="mut">${esc(l.sku)}</small></td><td class="n">${fmt(l.qty)}</td><td class="n">${fmt(l.received)}</td><td class="n">${inr(l.rate)}</td><td class="n">${inr(num(l.qty) * num(l.rate))}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="5" class="n"><b>Total</b></td><td class="n"><b>${inr(poTotal(p))}</b></td></tr></tfoot></table></div>${p.notes ? `<p><b>Notes:</b> ${esc(p.notes)}</p>` : ""}</div>`,
+    `${p.status === "Draft" ? `<button class="btn" id="poMark">Mark as ordered</button>` : ""}${p.status !== "Received" && p.status !== "Cancelled" ? `<button class="btn red" id="poCancel">Cancel PO</button>` : ""}<button class="btn" id="poDel">${ic("trash")}Delete</button><button class="btn pri" id="poPr">${ic("print")}Print</button>`, true);
+  $("#poPr").onclick = () => printHTML(p.po_no, $("#poPrint").innerHTML);
+  const st = async s => { await DB.update("pos", p.id, { status: s }); closeModal(); await reload(); }; $("#poMark")?.addEventListener("click", () => st("Ordered")); $("#poCancel")?.addEventListener("click", () => confirm("Cancel this PO?") && st("Cancelled"));
+  $("#poDel").onclick = async () => { if (confirm("Delete this PO permanently?")) { await DB.remove("pos", p.id); closeModal(); toast("PO deleted"); await reload(); } };
+}
+function printHTML(title, html) { const w = window.open("", "_blank"); if (!w) return toast("Allow pop-ups to print", true); w.document.write(`<!doctype html><title>${esc(title)}</title><style>body{font:13px Arial,sans-serif;padding:24px;color:#111}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#f3f4f6}.n{text-align:right}.pill{border:1px solid #999;border-radius:9px;padding:1px 7px;font-size:11px}h2{margin:0 0 6px}</style>${html}<script>onload=()=>print()<\/script>`); w.document.close(); }
+
+/* ---------- Movements ---------- */
+function movesFiltered() { return S.moves.filter(m => (S.biz === "All" || m.business === S.biz) && (!S.mtype || m.type === S.mtype) && (!S.mf || m.created_at.slice(0, 10) >= S.mf) && (!S.mt || m.created_at.slice(0, 10) <= S.mt) && (!S.mq || (m.item_name + " " + m.sku + " " + (m.note || "") + " " + (m.ref || "") + " " + (m.reason || "") + " " + m.by_user).toLowerCase().includes(S.mq.toLowerCase()))); }
+function vMoves() {
+  const L = movesFiltered(); const inn = L.filter(m => m.delta > 0 && !m.type.startsWith("TRANSFER")).reduce((a, m) => a + m.delta, 0), out = L.filter(m => m.delta < 0 && !m.type.startsWith("TRANSFER")).reduce((a, m) => a - m.delta, 0);
+  $("#page").innerHTML = head("Movements", "Complete stock ledger — every change, who made it and why", `<button class="btn" id="mExp">${ic("down")}Export CSV</button><button class="btn" onclick="window.print()">${ic("print")}Print</button>`) +
+    `<div class="tools"><input type="search" id="mq" placeholder="Search item, SKU, reference, note, user…" value="${esc(S.mq)}"><select id="mt">${[["", "All types"], ...Object.entries(tLabel)].map(([k, v]) => `<option value="${k}" ${S.mtype === k ? "selected" : ""}>${v}</option>`).join("")}</select><input type="date" id="mf" value="${S.mf}" title="From"><input type="date" id="mto" value="${S.mt}" title="To"><span class="mut">${L.length} entries · <span class="in">+${fmt(inn)}</span> in · <span class="outc">−${fmt(out)}</span> out</span></div>
+    <div class="tw" style="max-height:calc(100vh - 240px)"><table><thead><tr><th>When</th><th>Item</th><th>Business</th><th>Type</th><th>Reason</th><th>Reference</th><th class="n">Change</th><th class="n">Balance</th><th>Note</th><th>By</th></tr></thead><tbody>${L.slice(0, 600).map(m => `<tr><td>${dt(m.created_at)}</td><td><b>${esc(m.item_name)}</b><br><small class="mut">${esc(m.sku)}</small></td><td>${bizPill(m.business)}</td><td>${tLabel[m.type] || m.type}</td><td>${esc(m.reason || "")}</td><td>${esc(m.ref || "")}</td><td class="n ${m.delta >= 0 ? "in" : "outc"}">${m.delta >= 0 ? "+" : ""}${fmt(m.delta)}</td><td class="n">${fmt(m.balance_after)}</td><td>${esc(m.note || "")}</td><td>${esc(m.by_user)}</td></tr>`).join("") || `<tr><td colspan="10" class="empty">No movements</td></tr>`}</tbody></table></div>`;
+  const q = $("#mq"); q.oninput = e => { S.mq = e.target.value; const p = e.target.selectionStart; vMoves(); const n = $("#mq"); n.focus(); n.setSelectionRange(p, p); };
+  $("#mt").onchange = e => { S.mtype = e.target.value; vMoves(); }; $("#mf").onchange = e => { S.mf = e.target.value; vMoves(); }; $("#mto").onchange = e => { S.mt = e.target.value; vMoves(); };
+  $("#mExp").onclick = () => csvDownload("inventory-movements.csv", [["When", "Business", "SKU", "Item", "Type", "Reason", "Reference", "Change", "Balance", "Note", "By"], ...L.map(m => [m.created_at, m.business, m.sku, m.item_name, tLabel[m.type] || m.type, m.reason, m.ref, m.delta, m.balance_after, m.note, m.by_user])]);
+}
+
+/* ---------- Reports ---------- */
+const REPS = { value: "Stock valuation", low: "Reorder / low stock", dead: "Dead stock", summary: "Movement summary", abc: "ABC analysis" };
+function buildReport() {
+  const L = scoped(), d = S.repDays, cut = new Date(Date.now() - d * 864e5).toISOString();
+  if (S.rep === "value") {
+    const g = {}; L.forEach(i => { const k = i.business + "|" + (i.category || "Uncategorised"); g[k] = g[k] || { b: i.business, c: i.category || "Uncategorised", n: 0, u: 0, v: 0, r: 0 }; g[k].n++; g[k].u += num(i.qty); g[k].v += num(i.qty) * num(i.cost); g[k].r += num(i.qty) * num(i.price); });
+    const rows = Object.values(g).sort((a, b) => b.v - a.v); return { cols: ["Business", "Category", "Items", "Units", "Stock value (cost)", "Retail value", "Potential margin"], num: [2, 3, 4, 5, 6], rows: rows.map(x => [x.b, x.c, x.n, x.u, x.v, x.r, x.r - x.v]), tot: ["Total", "", rows.reduce((a, x) => a + x.n, 0), rows.reduce((a, x) => a + x.u, 0), rows.reduce((a, x) => a + x.v, 0), rows.reduce((a, x) => a + x.r, 0), rows.reduce((a, x) => a + x.r - x.v, 0)], money: [4, 5, 6] };
+  }
+  if (S.rep === "low") { const rows = L.filter(i => status(i) !== "ok").map(i => { const sug = Math.max(num(i.reorder_qty), num(i.reorder) * 2 - num(i.qty), 1); return [i.business, i.sku, iname(i), i.supplier || "—", num(i.qty), num(i.reorder), sug, sug * num(i.cost)]; }).sort((a, b) => a[4] - b[4]); return { cols: ["Business", "SKU", "Item", "Supplier", "On hand", "Reorder level", "Suggested order", "Est. cost"], num: [4, 5, 6, 7], rows, tot: ["Total", "", "", "", "", "", "", rows.reduce((a, r) => a + r[7], 0)], money: [7] }; }
+  if (S.rep === "dead") { const last = {}; S.moves.forEach(m => { if (m.delta < 0 && !m.type.startsWith("TRANSFER") && (!last[m.item_id] || m.created_at > last[m.item_id])) last[m.item_id] = m.created_at; }); const rows = L.filter(i => num(i.qty) > 0 && (!last[i.id] || last[i.id] < cut)).map(i => [i.business, i.sku, iname(i), i.category || "", num(i.qty), num(i.qty) * num(i.cost), last[i.id] ? dOnly(last[i.id]) : "Never issued"]).sort((a, b) => b[5] - a[5]); return { cols: ["Business", "SKU", "Item", "Category", "On hand", "Value tied up", "Last issued"], num: [4, 5], rows, tot: ["Total", "", "", "", rows.reduce((a, r) => a + r[4], 0), rows.reduce((a, r) => a + r[5], 0), ""], money: [5], note: `Items with stock but nothing issued in the last ${d} days.` }; }
+  if (S.rep === "summary") { const g = {}; S.moves.filter(m => (S.biz === "All" || m.business === S.biz) && m.created_at >= cut && !m.type.startsWith("TRANSFER")).forEach(m => { const x = g[m.item_id] = g[m.item_id] || { b: m.business, s: m.sku, n: m.item_name, i: 0, o: 0 }; if (m.delta > 0) x.i += m.delta; else x.o -= m.delta; }); const rows = Object.values(g).map(x => [x.b, x.s, x.n, x.i, x.o, x.i - x.o]).sort((a, b) => b[4] - a[4]); return { cols: ["Business", "SKU", "Item", "Stock in", "Stock out", "Net"], num: [3, 4, 5], rows, tot: ["Total", "", "", rows.reduce((a, r) => a + r[3], 0), rows.reduce((a, r) => a + r[4], 0), rows.reduce((a, r) => a + r[5], 0)], note: `Movements in the last ${d} days (transfers between businesses excluded).` }; }
+  const vals = L.map(i => ({ i, v: num(i.qty) * (num(i.cost) || num(i.price)) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v), tot = vals.reduce((a, x) => a + x.v, 0) || 1; let cum = 0;
+  const rows = vals.map(x => { cum += x.v; const p = cum / tot; return [p - x.v / tot < 0.7 ? "A" : p - x.v / tot < 0.9 ? "B" : "C", x.i.business, x.i.sku, iname(x.i), num(x.i.qty), x.v, Math.round(cum / tot * 100) + "%"]; });
+  return { cols: ["Class", "Business", "SKU", "Item", "On hand", "Value", "Cumulative"], num: [4, 5], rows, tot: null, money: [5], note: "A = items making up the first 70% of stock value, B = next 20%, C = last 10% (uses cost, or price if cost is blank)." };
+}
+function vRep() {
+  const R = buildReport(); const cell = (v, n, m) => `<td class="${n ? "n" : ""}">${n ? (m ? inr(v) : fmt(v)) : esc(v)}</td>`;
+  $("#page").innerHTML = head("Reports", S.biz === "All" ? "PrintX + Bazarville" : S.biz, `<button class="btn" id="rExp">${ic("down")}Export CSV</button><button class="btn pri" onclick="window.print()">${ic("print")}Print</button>`) +
+    `<div class="tabs2">${Object.entries(REPS).map(([k, v]) => `<button data-rep="${k}" class="${S.rep === k ? "on" : ""}">${v}</button>`).join("")}</div>${["dead", "summary"].includes(S.rep) ? `<div class="tools"><label style="margin:0">Period</label><select id="rdays">${[7, 30, 60, 90, 180, 365].map(x => `<option value="${x}" ${S.repDays === x ? "selected" : ""}>Last ${x} days</option>`).join("")}</select></div>` : ""}${R.note ? `<p class="mut">${R.note}</p>` : ""}
+    <div class="tw"><table><thead><tr>${R.cols.map((c, i) => `<th class="${R.num.includes(i) ? "n" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${R.rows.map(r => `<tr>${r.map((v, i) => cell(v, R.num.includes(i), R.money?.includes(i))).join("")}</tr>`).join("") || `<tr><td colspan="${R.cols.length}" class="empty">Nothing to show 🎉</td></tr>`}</tbody>${R.tot && R.rows.length ? `<tfoot><tr>${R.tot.map((v, i) => `<td class="${R.num.includes(i) ? "n" : ""}"><b>${R.num.includes(i) ? (R.money?.includes(i) ? inr(v) : fmt(v)) : esc(v)}</b></td>`).join("")}</tr></tfoot>` : ""}</table></div>`;
+  $$("[data-rep]").forEach(b => b.onclick = () => { S.rep = b.dataset.rep; vRep(); }); $("#rdays")?.addEventListener("change", e => { S.repDays = Number(e.target.value); vRep(); });
+  $("#rExp").onclick = () => csvDownload("report-" + S.rep + ".csv", [R.cols, ...R.rows]);
+}
+
+/* ---------- Labels ---------- */
+function printLabels(ids) {
+  const L = ids.map(itemById).filter(Boolean); if (!L.length) return;
+  const html = `<style>@page{margin:6mm}body{margin:0;font-family:Arial,sans-serif}.lb{display:inline-block;width:60mm;height:34mm;border:1px dashed #bbb;margin:2mm;padding:2mm;text-align:center;overflow:hidden;vertical-align:top}.lb b{display:block;font-size:10px;line-height:1.15;max-height:24px;overflow:hidden}.lb small{display:block;font-size:9px}.lb svg{width:100%;height:13mm}.lb .p{font-size:11px;font-weight:bold}</style>` +
+    L.map(i => `<div class="lb"><b>${esc(iname(i))}</b>${barcodeSVG(i.barcode || i.sku, 40)}<small>${esc(i.barcode || i.sku)}</small>${num(i.price) ? `<div class="p">${inr(i.price)}</div>` : ""}</div>`).join("");
+  printHTML("Labels", html);
+}
+
+/* ---------- Settings / import / export ---------- */
+function vSet() {
+  $("#page").innerHTML = head("Settings & data", "Import, export and backup") +
+    `<div class="g2"><div class="card"><div class="hd">Import your Bazarville products</div><div class="bd2"><p style="margin-top:0">Reads every product from the Bazarville website — each <b>colour / size</b> becomes its own inventory line with its current stock, price, photo and category.</p><button class="btn pri" data-act="bzimport">${ic("down")}Import from Bazarville website</button><p class="hint">Safe to run again: existing items are updated, stock counts are kept unless you tick "overwrite".</p></div></div>
+    <div class="card"><div class="hd">CSV import / export</div><div class="bd2"><p style="margin-top:0">Columns: <code>business, sku, name, variant, category, brand, unit, qty, reorder, reorder_qty, cost, price, gst, hsn, barcode, location, supplier, image</code></p><button class="btn" data-act="csvimport">${ic("up")}Import items CSV</button> <button class="btn" data-act="export">${ic("down")}Export all items</button> <button class="btn" data-act="csvtemplate">Download template</button></div></div></div>
+    <div class="g2"><div class="card"><div class="hd">Backup</div><div class="bd2"><p style="margin-top:0">Download everything (items, movements, suppliers, purchase orders) as one JSON file.</p><button class="btn" data-act="backup">${ic("down")}Download backup</button> ${LIVE ? "" : `<button class="btn" data-act="restore">${ic("up")}Restore backup</button>`}</div></div>
+    <div class="card"><div class="hd">About this module</div><div class="bd2"><p style="margin-top:0">Mode: <b>${LIVE ? "LIVE (shared Supabase database)" : "DEMO (saved only in this browser)"}</b></p>${LIVE ? "" : `<p class="hint">To share data on all devices: run <code>inventory_setup.sql</code> in Supabase, then fill CONFIG at the top of this file.</p><button class="btn red" data-act="reset">Erase demo data</button> <button class="btn" data-act="demo">Load sample data</button>`}</div></div></div>`;
+}
+const CSV_COLS = ["business", "sku", "name", "variant", "category", "brand", "unit", "qty", "reorder", "reorder_qty", "cost", "price", "gst", "hsn", "barcode", "location", "supplier", "image"];
+function itemRowCsv(i) { return CSV_COLS.map(k => i[k] ?? ""); }
+function csvToRows(text) {
+  const rows = csvParse(text); if (rows.length < 2) throw new Error("CSV is empty"); const hd = rows[0].map(h => h.trim().toLowerCase().replace(/\s+/g, "_")), ix = k => hd.indexOf(k);
+  if (ix("sku") < 0 || ix("name") < 0) throw new Error("CSV needs at least the columns: sku, name"); const out = [];
+  for (const r of rows.slice(1)) { const g = k => ix(k) < 0 ? "" : (r[ix(k)] || "").trim(), b = /baz/i.test(g("business")) ? "Bazarville" : /print|px/i.test(g("business")) ? "PrintX" : (S.biz !== "All" ? S.biz : "PrintX"); if (!g("sku") || !g("name")) continue;
+    const ex = S.items.find(i => i.business === b && i.sku.toLowerCase() === g("sku").toLowerCase()), has = k => ix(k) >= 0 && g(k) !== "";
+    out.push({ business: b, sku: g("sku"), name: g("name"), variant: has("variant") ? g("variant") : ex?.variant || "", category: has("category") ? g("category") : ex?.category || "", brand: has("brand") ? g("brand") : ex?.brand || "", unit: g("unit") || ex?.unit || "pcs", qty: num(g("qty")), reorder: has("reorder") ? num(g("reorder")) : (ex?.reorder ?? 5), reorder_qty: has("reorder_qty") ? num(g("reorder_qty")) : (ex?.reorder_qty ?? 0), cost: has("cost") ? num(g("cost")) : (ex?.cost ?? 0), price: has("price") ? num(g("price")) : (ex?.price ?? 0), gst: has("gst") ? num(g("gst")) : (ex?.gst ?? 0), hsn: g("hsn") || ex?.hsn || "", barcode: g("barcode") || ex?.barcode || "", location: g("location") || ex?.location || "", supplier: g("supplier") || ex?.supplier || "", image: g("image") || ex?.image || "", notes: ex?.notes || "", status: ex?.status || "active" }); }
+  return out;
+}
+
+/* Bazarville website -> inventory rows (also used by the tests) */
+const slug = s => String(s || "").replace(/[^A-Za-z0-9]+/g, "").toUpperCase();
+function bzRows(products) {
+  const rows = [];
+  for (const p of products) {
+    const ci = p.color_images || {}, names = ci._names || {}, cs = (p.color_stock && Object.keys(p.color_stock).length) ? p.color_stock : (ci._stock || {});
+    const tiers = (p.tiers || []).filter(t => num(t.price) > 0).sort((a, b) => num(a.min) - num(b.min));
+    const base = { business: "Bazarville", name: p.name, category: p.cat || "", brand: p.brand || "", unit: "pcs", cost: 0, price: tiers.length ? num(tiers[0].price) : 0, gst: 0, hsn: "", barcode: "", location: "", supplier: "", reorder: 5, reorder_qty: num(p.moq) || 10, image: (p.images || [])[0] || "", status: p.status === "draft" ? "archived" : "active", notes: "From Bazarville website · product #" + p.id };
+    const keys = Object.keys(cs).filter(k => k !== "_total" && cs[k] != null && !isNaN(cs[k]));
+    if (keys.length) keys.forEach(k => { const [hex, size] = k.split("|"), cn = names[hex] || hex; rows.push({ ...base, sku: "BZ-" + p.id + "-" + slug(cn) + (size ? "-" + slug(size) : ""), variant: [cn, size].filter(Boolean).join(" / "), qty: num(cs[k]), image: (ci[hex] && ci[hex][0]) || base.image }); });
+    else rows.push({ ...base, sku: "BZ-" + p.id, variant: "", qty: cs._total != null ? num(cs._total) : 0 });
+  }
+  return rows;
+}
+async function bzImport() {
+  const m = modal("Import from Bazarville website", `<p id="bzMsg">Reading products from your website…</p>`, `<button class="btn" data-closem>Close</button>`);
+  try {
+    const prods = await rest("/rest/v1/products?select=id,name,cat,brand,moq,status,colors,sizes,tiers,images,color_images,color_stock&order=id.asc&limit=5000", {}, CONFIG.BAZARVILLE_URL);
+    const rows = bzRows(prods), exist = new Set(S.items.filter(i => i.business === "Bazarville").map(i => i.sku.toLowerCase())), nw = rows.filter(r => !exist.has(r.sku.toLowerCase())).length, units = rows.reduce((a, r) => a + r.qty, 0);
+    $("#bzMsg").innerHTML = `<div class="kpis" style="grid-template-columns:repeat(3,1fr)">${kpi("box", "Products", prods.length)}${kpi("tag", "Inventory lines", rows.length)}${kpi("swap", "Units in stock", fmt(units), "g")}</div><p><b>${nw}</b> new line(s) will be added, <b>${rows.length - nw}</b> already exist and will be updated.</p><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="bzOver"> Also overwrite stock counts of existing lines with the website's numbers</label><p class="hint">Products where the website doesn't track stock come in with 0 — set their count with Stock take.</p>`;
+    $("#ovM .acts").innerHTML = `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="bzGo">Import ${rows.length} lines</button>`;
+    $("#bzGo").onclick = async () => { $("#bzGo").disabled = true; $("#bzGo").textContent = "Importing…"; try { const r = await DB.bulk(rows, $("#bzOver").checked, "Imported from Bazarville website"); closeModal(); toast(`Imported: ${r.add} added, ${r.upd} updated${r.bad ? ", " + r.bad + " skipped" : ""}`); await reload(); } catch(e) { toast(e.message, true); $("#bzGo").disabled = false; } };
+  } catch(e) { $("#bzMsg").innerHTML = `<b style="color:var(--bad)">Could not read the website data.</b><br>${esc(e.message)}<p class="hint">Check your internet connection and the BAZARVILLE_URL / BAZARVILLE_KEY values at the top of this file.</p>`; }
+}
+async function loadDemo() {
+  const D = [["PrintX", "PX-MUG-01", "White Ceramic Mug 11oz", "", "Mugs", 120, 30, 45, 120, "Rack A1", "Shree Ceramics"], ["PrintX", "PX-TS-M", "Round-neck T-Shirt", "White / M", "T-Shirts", 80, 25, 110, 299, "Rack B2", "Tex India"], ["PrintX", "PX-PAP-A4", "A4 Sublimation Paper", "", "Paper", 8, 10, 380, 0, "Shelf C", "PaperHub"], ["PrintX", "PX-INK-C", "Sublimation Ink Cyan 1L", "", "Ink", 3, 4, 950, 0, "Shelf C", "InkWorld"], ["Bazarville", "BZ-DRY-01", "A5 Premium Leather Diary", "Brown", "Diaries", 60, 15, 160, 420, "Godown 1", "Leather Works"], ["Bazarville", "BZ-BTL-01", "Steel Bottle 750ml", "Black", "Bottles", 0, 10, 140, 380, "Godown 2", "Steel Co"], ["Bazarville", "BZ-TS-L", "Oversized T-Shirt", "Lavender / L", "T-Shirts", 45, 20, 150, 450, "Godown 1", "Tex India"], ["Bazarville", "BZ-KEY-02", "Wooden Keychain", "", "Keychains", 200, 50, 18, 60, "Godown 3", "Wood Crafts"]];
+  const sups = [...new Set(D.map(d => d[10]))]; for (const s of sups) await DB.insert("suppliers", { name: s, contact: "", phone: "", email: "", gst: "", address: "", notes: "" });
+  await DB.bulk(D.map(([b, sku, name, variant, category, qty, reorder, cost, price, location, supplier]) => ({ business: b, sku, name, variant, category, brand: "", unit: "pcs", qty, reorder, reorder_qty: reorder * 2, cost, price, gst: 18, hsn: "", barcode: "", location, supplier, image: "", notes: "", status: "active" })), false, "Sample opening stock"); toast("Sample data loaded"); await reload();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-nav],[data-act],[data-mv],[data-op],[data-edit],[data-del],[data-open],[data-label],[data-arch],[data-editsup],[data-delsup],[data-newpo],[data-editpo],[data-viewpo],[data-recvpo],[data-sel]"); if (!t) return; const d = t.dataset;
+  if (d.open !== undefined || d.viewpo !== undefined) e.preventDefault();
+  try {
+    if (d.nav) { S.view = d.nav; if (d.st !== undefined) S.st = d.st; $("#side").classList.remove("on"); $("#back").classList.remove("on"); closeDrawer(); render(); window.scrollTo(0, 0); return; }
+    if (d.sel) { Number(d.sel) && (t.checked ? S.sel.add(Number(d.sel)) : S.sel.delete(Number(d.sel))); $("#bulk").classList.toggle("on", S.sel.size > 0); $("#bulk b").textContent = S.sel.size + " selected"; return; }
+    if (d.mv) return opModal(Number(d.mv), d.t); if (d.op) return opModal(null, d.op);
+    if (d.edit) return itemForm(itemById(Number(d.edit))); if (d.open) return openItem(Number(d.open)); if (d.label) return printLabels([Number(d.label)]);
+    if (d.arch) { const i = itemById(Number(d.arch)); await DB.update("items", i.id, { status: active(i) ? "archived" : "active" }); toast(active(i) ? "Item archived" : "Item restored"); await reload(); openItem(i.id); return; }
+    if (d.del) { const i = itemById(Number(d.del)); if (confirm(`Delete "${iname(i)}" permanently?\nIts history stays in Movements. (Tip: Archive keeps it but hides it.)`)) { await DB.remove("items", i.id); closeDrawer(); toast("Item deleted"); await reload(); } return; }
+    if (d.editsup) return supForm(S.suppliers.find(s => s.id === Number(d.editsup))); if (d.delsup) { if (confirm("Delete this supplier?")) { await DB.remove("suppliers", Number(d.delsup)); await reload(); } return; }
+    if (d.newpo) return poForm(null, d.newpo); if (d.editpo) return poForm(S.pos.find(p => p.id === Number(d.editpo))); if (d.viewpo) return poView(Number(d.viewpo)); if (d.recvpo) return poReceive(Number(d.recvpo));
+    const a = d.act; if (!a) return;
+    if (a === "receive") return opModal(null, "IN"); if (a === "issue") return opModal(null, "OUT"); if (a === "newitem") return itemForm(null); if (a === "newsup") return supForm(null); if (a === "newpo") return poForm(null);
+    if (a === "bzimport") return bzImport(); if (a === "demo") return loadDemo();
+    if (a === "csvimport") { $("#fileIn").dataset.k = "csv"; $("#fileIn").accept = ".csv,text/csv"; return $("#fileIn").click(); } if (a === "restore") { $("#fileIn").dataset.k = "json"; $("#fileIn").accept = ".json"; return $("#fileIn").click(); }
+    if (a === "export") return csvDownload("inventory-items.csv", [CSV_COLS, ...scoped(true).map(itemRowCsv)]); if (a === "csvtemplate") return csvDownload("inventory-template.csv", [CSV_COLS, ["Bazarville", "BZ-001", "Sample item", "Blue / M", "T-Shirts", "", "pcs", 25, 5, 20, 150, 399, 12, "6109", "", "Godown 1", "Tex India", ""]]);
+    if (a === "bulkclr") { S.sel.clear(); return vItems(); } if (a === "bulklabels") return printLabels([...S.sel]); if (a === "bulkexp") return csvDownload("inventory-selected.csv", [CSV_COLS, ...[...S.sel].map(itemById).filter(Boolean).map(itemRowCsv)]);
+    if (a === "bulkcat" || a === "bulksup") { const v = prompt(a === "bulkcat" ? "Set category for " + S.sel.size + " items:" : "Set supplier for " + S.sel.size + " items:"); if (v === null) return; for (const id of S.sel) await DB.update("items", id, a === "bulkcat" ? { category: v.trim() } : { supplier: v.trim() }); S.sel.clear(); toast("Updated"); return reload(); }
+    if (a === "bulkarch") { if (!confirm("Archive " + S.sel.size + " items?")) return; for (const id of S.sel) await DB.update("items", id, { status: "archived" }); S.sel.clear(); toast("Archived"); return reload(); }
+    if (a === "takeprint") { const L = scoped().filter(i => (!TK.cat || i.category === TK.cat) && (!TK.loc || i.location === TK.loc)); return printHTML("Count sheet", `<h2>Stock count sheet — ${today()}</h2><table><thead><tr><th>SKU</th><th>Item</th><th>Location</th><th class="n">System</th><th class="n">Counted</th></tr></thead><tbody>${L.map(i => `<tr><td>${esc(i.sku)}</td><td>${esc(iname(i))}</td><td>${esc(i.location)}</td><td class="n">${fmt(i.qty)}</td><td></td></tr>`).join("")}</tbody></table>`); }
+    if (a === "backup") { const blob = new Blob([JSON.stringify({ items: S.items, moves: S.moves, suppliers: S.suppliers, pos: S.pos, at: new Date().toISOString() })], { type: "application/json" }); const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "inventory-backup-" + today() + ".json"; l.click(); return; }
+    if (a === "reset") { if (confirm("Erase ALL demo data in this browser?")) { localStorage.removeItem(LS); toast("Demo data erased"); await reload(); } return; }
+  } catch(err) { toast(err.message, true); }
+});
+document.addEventListener("click", e => { const h = e.target.closest("th[data-sort]"); if (h) { const k = h.dataset.sort; if (S.sort === k) S.dir *= -1; else { S.sort = k; S.dir = 1; } vItems(); } });
+$("#fileIn").onchange = async e => { const f = e.target.files[0]; if (!f) return; const k = e.target.dataset.k; e.target.value = ""; try { const txt = await f.text();
+  if (k === "json") { const j = JSON.parse(txt); if (!j.items) throw new Error("Not a backup file"); if (!confirm("Replace current demo data with this backup?")) return; const d = { items: j.items, moves: j.moves || [], suppliers: j.suppliers || [], pos: j.pos || [], seq: 1 + Math.max(0, ...[...j.items, ...(j.moves || []), ...(j.suppliers || []), ...(j.pos || [])].map(x => x.id || 0)) }; lput(d); toast("Backup restored"); return reload(); }
+  const rows = csvToRows(txt); const r = await DB.bulk(rows, true, "Imported from CSV"); toast(`Import done: ${r.add} added, ${r.upd} updated${r.bad ? ", " + r.bad + " skipped" : ""}`); await reload(); } catch(err) { toast(err.message, true); } };
+$("#bizSeg").onclick = e => { const b = e.target.closest("button"); if (b) { S.biz = b.dataset.b; S.cat = ""; S.sel.clear(); render(); } };
+$("#btnAdd").onclick = () => itemForm(null);
+$("#burger").onclick = () => { $("#side").classList.add("on"); $("#back").classList.add("on"); }; $("#back").onclick = () => { $("#side").classList.remove("on"); $("#back").classList.remove("on"); };
+$("#gq").addEventListener("keydown", e => { if (e.key === "Enter") { S.q = e.target.value; S.view = "items"; render(); } });
+$("#gq").addEventListener("input", e => { if (!e.target.value && S.view === "items") { S.q = ""; render(); } });
+document.addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $("#gq").focus(); } });
+
+/* ---------- login (LIVE mode) ---------- */
+function showLogin() {
+  modal("Login", `<form id="fLogin"><label>Email</label><input id="l_email" type="email" required><div style="height:10px"></div><label>Password</label><input id="l_pass" type="password" required><div class="hint" id="l_err" style="color:var(--bad)"></div></form>`, `<button class="btn pri" id="l_go" style="width:100%;justify-content:center">Login</button>`);
+  $("#ovM").onmousedown = null; document.removeEventListener("keydown", escKey); $("#ovM .x").style.display = "none";
+  const go = async e => { e?.preventDefault(); $("#l_err").textContent = ""; try { const r = await fetch(CONFIG.SUPABASE_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email: $("#l_email").value.trim(), password: $("#l_pass").value }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.msg || "Login failed"); session = { access_token: j.access_token, user: { email: j.user?.email } }; localStorage.setItem("inv_session", JSON.stringify(session)); closeModal(); $("#btnOut").style.display = ""; reload(); } catch(err) { $("#l_err").textContent = err.message; } };
+  $("#l_go").onclick = go; $("#fLogin").onsubmit = go;
+}
+$("#btnOut").onclick = () => { session = null; localStorage.removeItem("inv_session"); location.reload(); };
+if (LIVE) { if (session) { $("#btnOut").style.display = ""; reload(); } else { render(); showLogin(); } } else reload();
+</script></body></html>

@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /pos
+Disallow: /inventory
 Disallow: /dashboard
 Disallow: /account
 Disallow: /checkout
