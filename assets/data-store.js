@@ -743,7 +743,7 @@ const BazDS = (function(){
   }
 
   return {
-    getProducts, upsertProduct, deleteProduct,
+    getClient, getProducts, upsertProduct, deleteProduct,
     getCollections, upsertCollection, deleteCollection,
     getSettings, updateSettings, updateTrustedBrands, updateHomepage,
     logEnquiry, submitGeneralEnquiry, getEnquiries, updateEnquiry, addManualLead, uploadImage, uploadFile, thumb,
