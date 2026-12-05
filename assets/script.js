@@ -734,12 +734,14 @@ function initNavSearch(){
    The JSON-LD block is what lets AI answer engines (and Google's rich results)
    read the price/availability/name correctly instead of guessing from prose. */
 function applyProductSeo(p){
+  const setKw = v=>{ let k=document.querySelector('meta[name="keywords"]'); if(!k){ k=document.createElement("meta"); k.name="keywords"; document.head.appendChild(k); } k.setAttribute("content", v); };
   const title = p.metaTitle || `${p.name} | Bazarville`;
   const desc = p.metaDescription || `${p.name} — bulk & corporate gifting from Bazarville. MOQ ${p.moq} pcs, quantity-based pricing, structured WhatsApp enquiry.`;
   document.title = title;
   let metaDesc = document.querySelector('meta[name="description"]');
   if(!metaDesc){ metaDesc = document.createElement("meta"); metaDesc.name = "description"; document.head.appendChild(metaDesc); }
   metaDesc.setAttribute("content", desc);
+  if(p.meta_keywords){ setKw(p.meta_keywords); }
   // canonical + social tags per product (the page is product.html?id=N, so each id gets its own canonical)
   const setHead = (sel, make, attr, val)=>{ let el=document.head.querySelector(sel); if(!el){ el=make(); document.head.appendChild(el); } el.setAttribute(attr, val); };
   const pUrl = "https://www.bazarville.com/product?id=" + p.id;
@@ -1539,7 +1541,7 @@ function initProductPage(){
     grid.innerHTML = galleryImages.map((src,i)=>{
       const spanFull = (galleryImages.length % 2 === 1) && (i === galleryImages.length - 1);
       return `<div class="pd-gallery-cell${spanFull?' span2':''}" data-i="${i}">
-        <img src="${T(src,1000)}" alt="${p.name} — view ${i+1}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
+        <img src="${T(src,1000)}" alt="${(i===0 && p.image_alt) ? String(p.image_alt).replace(/"/g,'&quot;') : p.name+' — view '+(i+1)}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
       </div>`;
     }).join("");
     // Mobile only (see .pd-gallery-grid's max-width:640px rule in style.css):
