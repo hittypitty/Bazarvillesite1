@@ -118,7 +118,8 @@ $("#cats").addEventListener("click", e => { const b = e.target.closest("button")
 function filtered(){
   const q = $("#search").value.trim().toLowerCase();
   return PRODUCTS.filter(p => (!activeCat || p.cat === activeCat) &&
-    (!q || (p.name||"").toLowerCase().includes(q) || (p.cat||"").toLowerCase().includes(q) || String(p.id).includes(q) || (p.brand||"").toLowerCase().includes(q)));
+    (!q || (p.name||"").toLowerCase().includes(q) || (p.cat||"").toLowerCase().includes(q) || String(p.id).includes(q) || (p.brand||"").toLowerCase().includes(q)))
+    .map((p,i)=>({p,i,s:stockTotal(p)})).sort((x,y)=>((y.s==null?-1:y.s)-(x.s==null?-1:x.s))||(x.i-y.i)).map(x=>x.p); /* highest stock first */
 }
 function renderGrid(){
   const list = filtered();
