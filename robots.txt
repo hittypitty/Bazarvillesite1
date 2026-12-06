@@ -3,6 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /pos
 Disallow: /inventory
+Disallow: /pos-login
 Disallow: /dashboard
 Disallow: /account
 Disallow: /checkout

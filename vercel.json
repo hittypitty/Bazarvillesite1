@@ -1,7 +1,7 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [{ "source": "/sitemap.xml", "destination": "/api/sitemap" }],
+  "rewrites": [{ "source": "/sitemap.xml", "destination": "/api/sitemap" }, { "source": "/pos-login", "destination": "/inventory?mode=pos" }],
   "redirects": [
     { "source": "/index", "destination": "/", "permanent": true },
     { "source": "/:path*", "has": [{ "type": "host", "value": "bazarville.com" }], "destination": "https://www.bazarville.com/:path*", "permanent": true }
@@ -13,7 +13,7 @@
       { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
     ]},
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }] },
-    { "source": "/(admin|pos|inventory|dashboard|account|quote|order-confirmation|checkout)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
-    { "source": "/(inventory|inventory.html|admin|admin.html|pos|pos.html)", "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }] }
+    { "source": "/(admin|pos|pos-login|inventory|dashboard|account|quote|order-confirmation|checkout)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/(inventory|inventory.html|admin|admin.html|pos|pos.html|pos-login)", "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }] }
   ]
 }
