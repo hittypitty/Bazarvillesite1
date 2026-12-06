@@ -16,6 +16,7 @@ const SKEY = "bz_pos_settings";
 const DEFAULTS = {name:"Bazarville", tag:"Corporate gifting & custom printing", addr:"", phone:"9827869031", gstin:"", foot:"Thank you! Visit again.", paper:"80", autoReceipt:false, gstOn:false, gstRate:"18", gstMode:"excl"};
 let S = Object.assign({}, DEFAULTS);
 try{ Object.assign(S, JSON.parse(localStorage.getItem(SKEY)||"{}")); }catch(e){}
+function setPaper(){ ["paper-80","paper-58","paper-a4"].forEach(c=>document.body.classList.remove(c)); document.body.classList.add("paper-"+S.paper); }
 function saveS(){ try{ localStorage.setItem(SKEY, JSON.stringify(S)); }catch(e){} }
 
 function toast(msg, type){
@@ -32,11 +33,11 @@ function allowed(a){
   return a.permissions.includes("inventory");
 }
 async function boot(){
-  document.body.className = "paper-" + S.paper;
+  setPaper();
   const a = await BazDS.getCurrentAdmin().catch(()=>null);
   start(a || {email:"", role:"counter", fullName:"Counter"});   // no login screen — opens straight to billing
 }
-$("#liBtn").addEventListener("click", async ()=>{
+if($("#liBtn")) $("#liBtn").addEventListener("click", async ()=>{
   const btn = $("#liBtn"); $("#liErr").textContent = "";
   busy(btn, true, "Signing in…");
   try{
@@ -48,11 +49,11 @@ $("#liBtn").addEventListener("click", async ()=>{
   }catch(e){ $("#liErr").textContent = e.message || "Sign in nahi hua."; }
   finally{ busy(btn, false); }
 });
-$("#liPass").addEventListener("keydown", e => { if(e.key === "Enter") $("#liBtn").click(); });
+if($("#liPass")) $("#liPass").addEventListener("keydown", e => { if(e.key === "Enter") $("#liBtn").click(); });
 
 async function start(a){
   me = a;
-  $("#loginScreen").hidden = true; $("#app").hidden = false;
+  const ls = $("#loginScreen"); if(ls) ls.hidden = true; $("#app").hidden = false;
   applySettingsUI();
   tick(); setInterval(tick, 15000);
   window.addEventListener("online", netState); window.addEventListener("offline", netState); netState();
@@ -428,10 +429,23 @@ async function completeSale(){
     mode:payMode, received:payMode==="cash"?num($("#received").value):0, note:$("#note").value.trim()};
   rec.change = rec.received ? Math.max(0, rec.received - rec.total) : 0;
   const notes = [`Bill No: ${billNo}`, rec.disc?`Discount: ₹${r2(rec.disc)}`:"", rec.gstOn?`GST ${rec.gstRate}% (${rec.gstMode==="excl"?"extra":"incl"}): ₹${r2(rec.gst)}`:"", rec.round?`Round: ₹${r2(rec.round)}`:"", rec.received?`Received: ₹${r2(rec.received)}`:"", rec.note].filter(Boolean).join(" | ");
-  const old = editing;
+  const old = editing; let atomic = false;
   try{
     if(old) await BazDS.updatePosSale(old.id, {customerName:cust, customerPhone:phone, items:rec.items, subtotal:rec.total, paymentMethod:payMode, notes});
-    else { await BazDS.createPosSale({customerName:cust, customerPhone:phone, items:rec.items, subtotal:rec.total, paymentMethod:payMode, notes}); lbSave(rec, notes); }
+    else {
+      /* Inside Inventory (logged-in staff): one atomic database call saves the bill AND deducts stock; refuses to oversell.
+         On the open counter terminal / before the SQL is installed it falls back to the old path below. */
+      if(window.__POS_EMBED && BazDS.getClient){
+        try{
+          const ref = "BZP-" + Math.random().toString(36).slice(2,8).toUpperCase() + Date.now().toString(36).slice(-3).toUpperCase();
+          const r = await BazDS.getClient().rpc("inv_pos_checkout", {p_ref:ref, p_name:cust, p_phone:phone, p_items:rec.items, p_subtotal:rec.total, p_pay:payMode, p_notes:notes});
+          if(!r.error) atomic = true;
+          else if(/Not enough stock|Bad quantity|Cart is empty/i.test(r.error.message||"")){ toast("❌ "+r.error.message,"err"); busy(btn,false); return; }
+        }catch(e){ console.error(e); }
+      }
+      if(!atomic) await BazDS.createPosSale({customerName:cust, customerPhone:phone, items:rec.items, subtotal:rec.total, paymentMethod:payMode, notes});
+      lbSave(rec, notes);
+    }
   }catch(e){ toast((old?"Bill save nahi hua: ":"Sale save nahi hui: ") + (e.message||""), "err"); busy(btn,false); return; }
   /* stock: best-effort, never blocks the sale */
   const touched = new Set();
@@ -440,7 +454,8 @@ async function completeSale(){
     const add = (it, sgn) => { const k = it.productId+"|"+(it.color||"")+"|"+(it.size||""); delta[k] = (delta[k]||0) + sgn*it.qty; };
     (Array.isArray(old.items)?old.items:[]).forEach(i=>add(i,-1)); rec.items.forEach(i=>add(i,1));
     for(const [k,d] of Object.entries(delta)){ if(!d) continue; const [pid,color,size] = k.split("|"); const p = PRODUCTS.find(x=>String(x.id)===pid); if(deductStock(p, color, d, size)) touched.add(p); }
-  } else for(const l of cart){ const p = PRODUCTS.find(x=>x.id===l.productId); if(deductStock(p, l.color, l.qty, l.size)) touched.add(p); }
+  } else if(atomic){ try{ PRODUCTS = await BazDS.getProducts(); }catch(e){ console.error(e); } }
+  else for(const l of cart){ const p = PRODUCTS.find(x=>x.id===l.productId); if(deductStock(p, l.color, l.qty, l.size)) touched.add(p); }
   let warn = false;
   for(const p of touched){ try{ if(!(await BazDS.posSetStock(p))) warn = true; }catch(e){ warn = true; console.error(e); } }
   if(warn) toast("Sale ho gayi, par stock minus nahi hua — internet/Supabase check karo","err");
@@ -546,9 +561,9 @@ $("#btnReport").addEventListener("click", async () => {
 /* ---------------- shop settings ---------------- */
 function applySettingsUI(){
   $("#shopNameTop").textContent = S.name; $("#shopTagTop").textContent = S.tag || "Counter billing";
-  document.title = S.name + " POS";
+  if(!window.__POS_EMBED) document.title = S.name + " POS";
   $("#gstOn").checked = false; $("#discVal").value = ""; // Subtotal / Discount / GST rows are hidden — bill total = sum of items
-  document.body.className = "paper-" + S.paper;
+  setPaper();
 }
 $("#btnSettings").addEventListener("click", () => {
   $("#sName").value = S.name; $("#sTag").value = S.tag; $("#sAddr").value = S.addr; $("#sPhone").value = S.phone; $("#sGstin").value = S.gstin; $("#sFoot").value = S.foot; $("#sPaper").value = S.paper; $("#sAuto").checked = !!S.autoReceipt;
@@ -568,7 +583,7 @@ $("#billClose").addEventListener("click", () => $("#billPanel").classList.remove
 $("#btnFull").addEventListener("click", () => { if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
 window.addEventListener("resize", totals);
 document.addEventListener("keydown", e => {
-  if($("#app").hidden) return;
+  if($("#app").hidden || (window.__POS_EMBED && !$("#app").offsetParent)) return;
   if(e.key === "Escape"){ const open = $$(".px-modal").find(m=>!m.hidden); if(open){ open.hidden = true; return; } $("#billPanel").classList.remove("open"); return; }
   const k = e.key;
   if(k==="F2"){ e.preventDefault(); $("#search").focus(); $("#search").select(); }
@@ -582,5 +597,10 @@ document.addEventListener("keydown", e => {
 });
 window.addEventListener("beforeunload", e => { if(cart.length){ e.preventDefault(); e.returnValue = ""; } });
 
-boot();
+window.PosApp = { open: async () => {
+  if(!window.__posStarted){ window.__posStarted = true; setPaper(); const a = await BazDS.getCurrentAdmin().catch(()=>null); await start(a || {email:"", role:"counter", fullName:"Counter"}); return; }
+  try{ PRODUCTS = await BazDS.getProducts(); }catch(e){ console.error(e); }
+  renderCats(); renderGrid(); await refreshHolds(); await refreshOrders(); if(!cart.length && !editing) newBillNo(); totals();
+} };
+if(!window.__POS_EMBED) boot();
 })();
