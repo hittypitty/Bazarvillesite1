@@ -98,7 +98,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
 tr.cathd td{background:#f4f6f1;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);padding:7px 14px}
 tr.vrow td{background:#fafbf8}tr.vrow .vn{padding-left:22px;font-weight:600}tr.vrow .vn small{display:block;font-weight:400;color:var(--mut)}
 input[type=checkbox]{width:17px;height:17px;accent-color:#161a14}
-.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#161a14;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px}.bulk .btn{background:#fff}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#161a14;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px}.bulk .btn{background:#fff;color:var(--ink);border-color:#fff}.bulk .btn:hover{background:#eef5c8}.bulk b{margin-right:4px}
 .posg{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .pc{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;min-height:48px}.pc:hover{border-color:#161a14}.pc:disabled{opacity:.45;cursor:not-allowed}
@@ -114,6 +114,9 @@ body.rcpt-mode .app,body.rcpt-mode #drawer,body.rcpt-mode #modals,body.rcpt-mode
 @media(max-width:640px){.btn,.tabs2 button,.qty button{min-height:40px}.pgrid{grid-template-columns:repeat(2,1fr)}.cl{grid-template-columns:1fr auto}.bulk{position:sticky;bottom:8px;z-index:20}.tw{overflow-x:auto}.kpis{grid-template-columns:1fr 1fr}.modal{max-height:96vh}}
 .fg>*{min-width:0}.cartc .fg input,.cartc .fg select{width:100%}.cartc .fg select{min-width:0}
 @media(max-width:640px){.stk th:nth-child(5),.stk td:nth-child(5),.stk th:nth-child(7),.stk td:nth-child(7){display:none}.topbtns{display:none}}
+
+.posframe{width:100%;height:calc(100vh - 200px);min-height:560px;border:1px solid var(--line);border-radius:14px;background:#fff;display:block}
+@media(max-width:900px){.posframe{height:calc(100vh - 170px)}}
 </style></head><body>
 <div class="app">
   <aside class="side" id="side">
@@ -329,7 +332,7 @@ const gPill = g => pill(g.status);
 function render() {
   $("#whoami").textContent = ME ? who() : "";
   const low = lowGroups().length;
-  $("#nav").innerHTML = NAV.map(([k, t, i]) => (SECT[k] ? `<h6>${SECT[k]}</h6>` : "") + `<button data-nav="${k}" class="${S.view === k ? "on" : ""}">${ic(i)}${t}${k === "items" && low ? `<span class="bd">${low}</span>` : ""}${k === "sales" && overGroups().length ? `<span class="bd" style="background:#2563eb">${overGroups().length}</span>` : ""}</button>`).join("");
+  $("#nav").innerHTML = NAV.map(([k, t, i]) => (SECT[k] ? `<h6>${SECT[k]}</h6>` : "") + `<button data-nav="${k}" class="${S.view === k ? "on" : ""}">${ic(i)}${t}${k === "items" && low ? `<span class="bd">${low}</span>` : ""}${k === "sales" && overGroups().length ? `<span class="bd" style="background:#dbeafe;color:#1d4ed8">${overGroups().length}</span>` : ""}</button>`).join("");
   ({ dash: vDash, items: vItems, ops: vOps, vend: vVend, pos: vPos, take: vTake, moves: vMoves, rep: vRep, sales: vSales, set: vSet }[S.view] || vDash)();
 }
 const sumUnits = L => L.reduce((a, g) => a + g.total, 0);
@@ -559,7 +562,7 @@ function vMoves() {
 }
 
 /* ============================ POS (inside Inventory) ============================ */
-S.cart = []; S.posTab = "sale"; S.pq = ""; S.pcat = ""; S.posRef = null; S.pdisc = ""; S.pdt = "amt"; S.pgst = "0"; S.ppay = "cash"; S.precv = ""; S.pname = ""; S.pphone = ""; S.pnote = "";
+S.cart = []; S.posTab = "full"; S.pq = ""; S.pcat = ""; S.posRef = null; S.pdisc = ""; S.pdt = "amt"; S.pgst = "0"; S.ppay = "cash"; S.precv = ""; S.pname = ""; S.pphone = ""; S.pnote = "";
 const availOf = (pid, color, size) => { const p = S.products.find(x => x.id === Number(pid)); if (!p) return null; const cs = p.colorStock || {}, k = stockKeyOf(cs, color, size); return k && cs[k] != null ? Number(cs[k]) : null; };
 const cartKey = l => l.pid + "|" + l.color + "|" + l.size;
 function addToCart(item) {
@@ -579,7 +582,8 @@ function pickVariant(pid) {
   modal(esc(g.name), `<div class="hint" style="margin:0 0 10px">Choose colour / size</div>${L.map(i => { const av = availOf(i.pid, i.color, i.size); return `<button class="vpick" data-vadd="${esc(i.id)}" ${av != null && av <= 0 ? "disabled" : ""}><span><b>${esc(i.variant || "Default")}</b><small>${esc(i.sku)}</small></span><span>${av == null ? '<span class="mut">not tracked</span>' : av <= 0 ? '<span class="outc">Out</span>' : "<b>" + fmt(av) + "</b> left"}</span></button>`; }).join("")}`, `<button class="btn" data-closem>Close</button>`);
 }
 function vPos() {
-  const tabs = `<div class="tabs2"><button data-ptab="sale" class="${S.posTab === "sale" ? "on" : ""}">New sale</button><button data-ptab="hist" class="${S.posTab === "hist" ? "on" : ""}">Sales history &amp; returns</button></div>`;
+  const tabs = `<div class="tabs2"><button data-ptab="full" class="${S.posTab === "full" ? "on" : ""}">Counter POS</button><button data-ptab="sale" class="${S.posTab === "sale" ? "on" : ""}">Quick sale</button><button data-ptab="hist" class="${S.posTab === "hist" ? "on" : ""}">Sales history &amp; returns</button></div>`;
+  if (S.posTab === "full") { $("#page").innerHTML = head("POS", "Your full counter POS — hold bills, edit bills, print options, GST, receipts. Uses the same stock.") + tabs + `<iframe class="posframe" src="pos.html" title="POS"></iframe>`; return; }
   if (S.posTab === "hist") return vPosHist(tabs);
   const q = S.pq.trim().toLowerCase(), pubs = S.groups.filter(g => g.published);
   const list = pubs.filter(g => (!S.pcat || g.category === S.pcat) && (!q || (g.name + " " + g.sku + " " + g.items.map(i => i.sku).join(" ")).toLowerCase().includes(q))).slice(0, 60), T = cartTotals();
@@ -710,7 +714,7 @@ function vSet() {
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-nav],[data-act],[data-mv],[data-open],[data-recv],[data-edit],[data-tog],[data-bulk],[data-vview],[data-vedit],[data-padd],[data-vadd],[data-cq],[data-crm],[data-ptab],[data-reprint],[data-ret]"); if (!t) return; const d = t.dataset;
   if (d.open !== undefined) e.preventDefault();
-  if (d.nav) { S.view = d.nav; if (d.st !== undefined) S.st = d.st; $("#side").classList.remove("on"); $("#back").classList.remove("on"); closeDrawer(); render(); window.scrollTo(0, 0); return; }
+  if (d.nav) { const wasPos = S.view === "pos" && S.posTab === "full"; S.view = d.nav; if (d.st !== undefined) S.st = d.st; $("#side").classList.remove("on"); $("#back").classList.remove("on"); closeDrawer(); render(); if (wasPos && d.nav !== "pos") reload(); window.scrollTo(0, 0); return; }
   if (d.mv) return opModal(d.mv, d.t); if (d.open) return openItem(Number(d.open)); if (d.recv) { closeDrawer(); return opModal(null, "IN", Number(d.recv)); } if (d.edit) { closeDrawer(); return editModal(Number(d.edit)); }
   if (d.tog) { const id = Number(d.tog); S.open.has(id) ? S.open.delete(id) : S.open.add(id); return vItems(); }
   if (d.bulk) { if (d.bulk === "clear") { S.sel.clear(); return vItems(); } return bulkModal(d.bulk); }
@@ -718,7 +722,7 @@ document.addEventListener("click", e => {
   if (d.padd) return pickVariant(Number(d.padd)); if (d.vadd) { const i = itemById(d.vadd); closeModal(); return i && addToCart(i); }
   if (d.cq !== undefined) { const l = S.cart[Number(d.cq)]; const n = l.qty + Number(d.d), av = availOf(l.pid, l.color, l.size); if (n < 1) S.cart.splice(Number(d.cq), 1); else if (av != null && n > av) return toast("Only " + av + " in stock", true); else l.qty = n; return vPos(); }
   if (d.crm !== undefined) { S.cart.splice(Number(d.crm), 1); return vPos(); }
-  if (d.ptab) { S.posTab = d.ptab; return vPos(); } if (d.reprint) { const o = S.bills.find(x => String(x.id) === d.reprint); return o && reprintBill(o); } if (d.ret) return returnModal(d.ret);
+  if (d.ptab) { const was = S.posTab; S.posTab = d.ptab; vPos(); if (was === "full") reload(); return; } if (d.reprint) { const o = S.bills.find(x => String(x.id) === d.reprint); return o && reprintBill(o); } if (d.ret) return returnModal(d.ret);
   if (d.act === "receive") return opModal(null, "IN"); if (d.act === "issue") return opModal(null, "OUT"); if (d.act === "adjust") return opModal(null, "ADJUST");
 });
 document.addEventListener("change", e => {
