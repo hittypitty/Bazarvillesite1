@@ -307,3 +307,10 @@ body.paper-a4 .px-receipt{max-width:640px;font-family:Inter,system-ui,sans-serif
 .px-bl-foot{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut)}
 .px-bl-ex{color:#9a5b00;font-weight:600}
 .px-bill-card .px-li-actions{justify-content:flex-end;flex-wrap:wrap}
+
+/* sticky search + categories together (mobile too) */
+.px-filters{display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+@media(max-width:820px){
+  .px-filters{position:sticky;top:0;z-index:30;background:#eef0ea;margin:-10px -12px 0;padding:10px 12px 2px;gap:4px;box-shadow:0 6px 10px -8px rgba(20,22,26,.25)}
+  .px-filters .px-search{position:static;top:auto}
+}

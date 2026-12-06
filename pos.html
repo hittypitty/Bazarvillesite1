@@ -9,7 +9,7 @@
 
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/pos.css">
+<link rel="stylesheet" href="assets/pos.css?v=20261206">
 </head>
 <body>
 
@@ -51,11 +51,13 @@
   <main class="px-main">
     <!-- catalogue -->
     <section class="px-cat">
+      <div class="px-filters">
       <div class="px-search">
         <span>🔍</span>
         <input id="search" type="search" placeholder="Search products…" title="F2 = focus, Enter = add first match" autocomplete="off">
       </div>
       <div class="px-cats" id="cats"></div>
+      </div>
       <div class="px-grid" id="grid"></div>
     </section>
 

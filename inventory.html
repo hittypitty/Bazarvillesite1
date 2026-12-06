@@ -430,6 +430,39 @@ body.paper-58 .pxscope #receipt{width:54mm}
 .pxscope .px-bill-card .px-li-actions{justify-content:flex-end;flex-wrap:wrap}
 .pxscope{height:auto;overscroll-behavior:auto}.pxscope .px-app{height:calc(100vh - var(--barh,66px));height:calc(100dvh - var(--barh,66px))}.pxscope .px-brand,.pxscope .px-top-actions a[href="admin.html"]{display:none}.pxscope .px-top{border-radius:12px}.pxscope .px-modal,.pxscope .px-toasts{z-index:400}
 @media(max-width:820px){.pxscope .px-top{position:static}}
+
+/* ===== boss feedback 06-Dec: mobile UI fixes ===== */
+.pxscope .px-filters{display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.alertbar{position:static}
+.page.posv{padding-bottom:0}
+@media(max-width:900px){.side{z-index:500}.back{z-index:499}}
+.pxscope .px-top{z-index:auto}
+@media(max-width:820px){
+ .pxscope .px-filters{position:sticky;top:0;z-index:30;background:#eef0ea;margin:-10px -12px 0;padding:10px 12px 2px;gap:4px;box-shadow:0 6px 10px -8px rgba(20,22,26,.25)}
+ .pxscope .px-filters .px-search{position:static;top:auto}
+ .pxscope .px-main{padding-top:10px}
+}
+/* Issue stock = POS look */
+.ipos{background:transparent;height:auto}
+.ipos .px-filters{position:sticky;top:var(--barH,62px);z-index:20;background:var(--bg);margin:0 0 10px;padding:6px 0 8px}
+.ipos .px-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;overflow:visible}
+.ipos .px-prod{cursor:pointer;font:inherit;color:inherit}
+.ipos .px-prod:disabled{opacity:.5;cursor:not-allowed}
+.ipos .px-prod-badge.in{color:#2f5d00;background:#e8f5c8}
+.ipos .px-prod-price.lowc{color:#b45309}.ipos .px-prod-price.outc{color:var(--bad)}
+.iss .cartc{top:calc(var(--barH,62px) + 10px)}
+.iss .ishut,.iss-bk{display:none}
+@media(max-width:820px){
+ .ipos .px-filters{margin:0 -14px 8px;padding:8px 14px;box-shadow:0 6px 10px -8px rgba(20,22,26,.25)}
+ .ipos .px-cats{margin:0 -14px;padding:2px 14px 4px}
+ .ipos .px-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:96px}
+ .iss .cartc{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:90dvh;overflow-y:auto;z-index:70;border-radius:24px 24px 0 0;margin:0;transform:translateY(105%);visibility:hidden;transition:transform .25s,visibility .25s;box-shadow:0 -12px 40px rgba(0,0,0,.3)}
+ .iss .cartc.open{transform:none;visibility:visible}
+ .iss .cartc .hd{position:sticky;top:0;background:#fff;z-index:2}
+ .iss .ishut{display:inline-flex}
+ .iss-bk.on{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:69}
+ .ipos .px-mbar{z-index:60}
+}
 </style></head><body>
 <div class="app">
   <aside class="side" id="side">
@@ -481,11 +514,13 @@ body.paper-58 .pxscope #receipt{width:54mm}
   <main class="px-main">
     <!-- catalogue -->
     <section class="px-cat">
+      <div class="px-filters">
       <div class="px-search">
         <span>🔍</span>
         <input id="search" type="search" placeholder="Search products…" title="F2 = focus, Enter = add first match" autocomplete="off">
       </div>
       <div class="px-cats" id="cats"></div>
+      </div>
       <div class="px-grid" id="grid"></div>
     </section>
 
@@ -802,9 +837,12 @@ const kpi = (ic2, label, val, cls = "") => `<div class="kpi ${cls}"><div class="
 const banner = () => S.logMissing ? `<div class="note"><b>Setup pending.</b> Stock changes still save to the website and POS, but history, vendors, thresholds and atomic POS need the new SQL. Run <code>supabase/inventory_setup.sql</code> once in Supabase → SQL Editor.</div>` : "";
 const stPill = i => pill(vStatus(i));
 const gPill = g => pill(g.status);
+function setBarH() { const b = $(".bar"); if (b) document.documentElement.style.setProperty("--barH", b.offsetHeight + "px"); }
+addEventListener("resize", () => setBarH());
 function render() {
   if (POSONLY) { S.view = "pos"; document.body.classList.add("posonly"); }
   if (typeof stashPos === "function") stashPos();
+  $("#page").classList.remove("posv"); setBarH();
   $("#whoami").textContent = ME ? who() : ""; alertBar();
   const low = lowGroups().length;
   $("#nav").innerHTML = NAV.map(([k, t, i]) => (SECT[k] ? `<h6>${SECT[k]}</h6>` : "") + `<button data-nav="${k}" class="${S.view === k ? "on" : ""}">${ic(i)}${t}${k === "items" && low ? `<span class="bd">${low}</span>` : ""}${k === "sales" && overGroups().length ? `<span class="bd" style="background:#dbeafe;color:#1d4ed8">${overGroups().length}</span>` : ""}</button>`).join("");
@@ -1044,21 +1082,24 @@ function posIssueRows() {
   return L;
 }
 function movesFiltered() { const base = S.hist === "all" ? allMoves() : posIssueRows(); return base.filter(m => (!S.mtype || m.type === S.mtype) && (!S.mf || String(m.when).slice(0, 10) >= S.mf) && (!S.mt || String(m.when).slice(0, 10) <= S.mt) && (!S.mq || (m.name + " " + (m.ref || "") + " " + (m.reason || "") + " " + (m.by || "") + " " + (m.note || "") + " " + (m.issued_to || "") + " " + (m.category || "")).toLowerCase().includes(S.mq.toLowerCase()))); }
+const histTabs = () => `<div class="tabs2">${[["pos", "POS &amp; Issues"], ["all", "All stock movements"], ["ret", "Customer returns"]].map(([k, t]) => `<button data-hist="${k}" class="${(S.hist || "pos") === k ? "on" : ""}">${t}</button>`).join("")}</div>`;
+function bindHist() { $$("[data-hist]").forEach(b => b.onclick = () => { S.hist = b.dataset.hist; S.mtype = ""; vMoves(); }); }
 function vMoves() {
+  if (S.hist === "ret") return vPosHist(histTabs());
   const L = movesFiltered(), inn = L.filter(m => m.delta > 0).reduce((a, m) => a + m.delta, 0), out = L.filter(m => m.delta < 0).reduce((a, m) => a - m.delta, 0), all = S.hist === "all";
   const types = all ? Object.entries(tLabel) : [["POS", "POS sale"], ["OUT", "Issue"], ["RETURN", "Return"]];
   $("#page").innerHTML = head("POS History", "Every sale and issue — who got what, when, and who gave it", `<button class="btn" id="mExp">${ic("down")}Export CSV</button>`) + banner() +
-    `<div class="tabs2"><button data-hist="pos" class="${!all ? "on" : ""}">POS &amp; Issues</button><button data-hist="all" class="${all ? "on" : ""}">All stock movements</button></div>
+    histTabs() + `
     <div class="tools"><input type="search" id="mq" placeholder="Search product, bill no., person, user…" value="${esc(S.mq)}"><select id="mt">${[["", "All types"], ...types].map(([k, v]) => `<option value="${k}" ${S.mtype === k ? "selected" : ""}>${v}</option>`).join("")}</select><input type="date" id="mf" value="${S.mf}"><input type="date" id="mto" value="${S.mt}"><span class="mut">${L.length} entries · <span class="in">+${fmt(inn)}</span> / <span class="outc">−${fmt(out)}</span> units</span></div>
     <div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>Date</th><th>Reference</th><th>Product</th><th>Category</th><th>Variant</th><th>${all ? "Reason" : "Issued to"}</th><th class="n">Qty</th>${all ? '<th class="n">Balance</th>' : ""}<th>${all ? "By" : "Issued by"}</th><th>Type</th></tr></thead><tbody>${L.slice(0, 700).map(m => `<tr><td>${dt(m.when)}</td><td>${esc(m.ref || "")}</td><td><b>${esc((m.name || "").split(" — ")[0])}</b></td><td>${esc(m.category || "")}</td><td>${esc(m.variant || "")}</td><td>${all ? esc(m.reason || "") : esc(m.issued_to || "—") + (m.issue_type ? `<br><small class="mut">${esc(m.issue_type)}</small>` : "")}</td><td class="n ${m.delta >= 0 ? "in" : "outc"}">${m.delta >= 0 ? "+" : ""}${fmt(m.delta)}</td>${all ? `<td class="n">${m.balance == null ? "" : fmt(m.balance)}</td>` : ""}<td>${esc(m.by || "")}</td><td><span class="pill ${m.type === "POS" ? "s-pos" : m.type === "RETURN" ? "s-low" : "s-ok"}">${tLabel[m.type] || m.type}</span></td></tr>`).join("") || `<tr><td colspan="10" class="empty">Nothing here yet</td></tr>`}</tbody></table></div>`;
-  $$("[data-hist]").forEach(b => b.onclick = () => { S.hist = b.dataset.hist; S.mtype = ""; vMoves(); });
+  bindHist();
   $("#mq").oninput = e => { S.mq = e.target.value; const p = e.target.selectionStart; vMoves(); const n = $("#mq"); n.focus(); n.setSelectionRange(p, p); };
   $("#mt").onchange = e => { S.mtype = e.target.value; vMoves(); }; $("#mf").onchange = e => { S.mf = e.target.value; vMoves(); }; $("#mto").onchange = e => { S.mt = e.target.value; vMoves(); };
   $("#mExp").onclick = () => csvDownload("pos-history.csv", [["Date", "Reference", "Product", "Category", "Variant", "Issued to", "Type", "Qty", "By"], ...L.map(m => [m.when, m.ref, m.name, m.category, m.variant, m.issued_to || "", tLabel[m.type] || m.type, m.delta, m.by])]);
 }
 
 /* ---------- Issue stock: POS-style screen with product photos ---------- */
-S.iss = { cart: [], q: "", cat: "", type: "Employee", to: "", reason: "Issued to person", ref: "", note: "", date: "" };
+S.iss = { sheet: false, cart: [], q: "", cat: "", type: "Employee", to: "", reason: "Issued to person", ref: "", note: "", date: "" };
 function issAdd(item) {
   const I = S.iss; if (item.qty == null) return toast("Stock not set for this variant — set the count first", true);
   let l = I.cart.find(x => x.id === item.id); const want = (l ? l.qty : 0) + 1; if (want > item.qty) return toast(item.qty <= 0 ? "Out of stock" : "Only " + fmt(item.qty) + " in stock", true);
@@ -1075,9 +1116,14 @@ function vIssue() {
   I.cart = I.cart.filter(l => itemById(l.id)); const units = I.cart.reduce((a, l) => a + l.qty, 0);
   keepScroll(() => {
     $("#page").innerHTML = head("Issue stock", "Pick products, set who they go to, and issue. Stock reduces on the website and POS immediately.") + banner() +
-    `<div class="posg"><div><div class="tools" style="margin-bottom:10px"><input type="search" id="iq" placeholder="Search name, SKU, colour…" value="${esc(I.q)}" autocomplete="off"><select id="icat"><option value="">All categories</option>${catList().map(c => `<option ${I.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
-      <div class="pgrid">${list.map(g => `<button class="pc" data-ip="${g.id}" ${g.tracked && g.total <= 0 ? "disabled" : ""}>${thumb({ image: g.image, name: g.name })}<b>${esc(g.name)}</b><small>${esc(g.category)}</small><span class="st ${g.status === "out" ? "outc" : g.status === "low" ? "lowc" : "mut"}">${g.tracked ? (g.total <= 0 ? "Out of stock" : fmt(g.total) + " in stock") : "stock not set"}</span></button>`).join("") || '<div class="empty">No products match</div>'}</div></div>
-    <div class="card cartc"><div class="hd">Issue list <span class="mut">${units} unit(s)</span></div><div class="bd2">
+    `<div class="posg iss"><div class="pxscope ipos">
+      <div class="px-filters"><div class="px-search"><span>🔍</span><input type="search" id="iq" placeholder="Search name, SKU, colour…" value="${esc(I.q)}" autocomplete="off"></div>
+      <div class="px-cats">${["", ...catList()].map(c => `<button data-icat="${esc(c)}" class="${I.cat === c ? "active" : ""}">${c ? esc(c) : "All"}</button>`).join("")}</div></div>
+      <div class="px-grid">${list.map(g => { const out = g.tracked && g.total <= 0, inL = I.cart.reduce((a, l) => a + (g.items.some(i => i.id === l.id) ? l.qty : 0), 0), img = g.image ? (window.BazDS && BazDS.thumb ? BazDS.thumb(g.image, 360) : g.image) : "";
+        return `<button class="px-prod ${out ? "out" : ""}" data-ip="${g.id}" ${out ? "disabled" : ""}><div class="px-prod-img" style="${img ? `background-image:url('${esc(img)}')` : ""}">${inL ? `<span class="px-prod-badge in">✓ ${fmt(inL)} in list</span>` : out ? '<span class="px-prod-badge out">Out of stock</span>' : g.status === "low" ? '<span class="px-prod-badge low">Low stock</span>' : ""}</div><div class="px-prod-info"><div class="px-prod-name">${esc(g.name)}</div><div class="px-prod-meta">${esc(g.category || "")}</div><div class="px-prod-price ${out ? "outc" : g.status === "low" ? "lowc" : ""}">${g.tracked ? (out ? "Out of stock" : fmt(g.total) + " in stock") : "Stock not set"}</div></div><span class="px-prod-add" aria-hidden="true">+</span></button>`; }).join("") || '<div class="empty">No products match</div>'}</div>
+      <button class="px-mbar" id="imbar" ${I.cart.length ? "" : "hidden"}><span class="px-mbar-l"><i>${units}</i> units</span><span class="px-mbar-m">View issue list ›</span><b>${I.cart.length} item(s)</b></button></div>
+    <div class="iss-bk ${I.sheet ? "on" : ""}" id="ibk"></div>
+    <div class="card cartc ${I.sheet ? "open" : ""}" id="isheet"><div class="hd">Issue list <span style="display:flex;align-items:center;gap:8px"><span class="mut">${units} unit(s)</span><button class="btn sm ico ishut" id="ishut" aria-label="Close">${ic("x")}</button></span></div><div class="bd2">
       ${I.cart.map((l, n) => { const i = itemById(l.id); return `<div class="cl" style="grid-template-columns:auto 1fr auto auto"><div>${thumb(i)}</div><div style="min-width:0"><b>${esc(i.name)}</b><small class="mut">${esc(i.variant || "Default")} · ${fmt(i.qty)} avail</small></div><div class="qty"><button data-iq="${n}" data-d="-1">−</button><input type="number" min="1" value="${l.qty}" data-iqi="${n}"><button data-iq="${n}" data-d="1">+</button></div><button class="btn sm ico" data-irm="${n}">${ic("x")}</button></div>`; }).join("") || '<div class="empty" style="padding:18px">Tap a product to add it</div>'}
       <div class="fg" style="margin-top:12px"><div><label>Issued to (type)</label><select id="i_type">${["Employee", "Person", "Department"].map(x => `<option ${I.type === x ? "selected" : ""}>${x}</option>`).join("")}</select></div><div><label>Issued to (name)</label><input id="i_to" value="${esc(I.to)}" placeholder="e.g. Rahul / Sales team"></div>
       <div><label>Reason</label><select id="i_reason">${REASONS.OUT.map(r => `<option ${I.reason === r ? "selected" : ""}>${r}</option>`).join("")}</select></div><div><label>Date</label><input id="i_date" type="date" value="${I.date || today()}"></div>
@@ -1086,18 +1132,20 @@ function vIssue() {
   });
   const keep = () => { I.type = $("#i_type").value; I.to = $("#i_to").value; I.reason = $("#i_reason").value; I.date = $("#i_date").value; I.note = $("#i_note").value; };
   $("#iq").oninput = e => { I.q = e.target.value; keep(); const p = e.target.selectionStart; vIssue(); const n = $("#iq"); n.focus(); n.setSelectionRange(p, p); };
-  $("#icat").onchange = e => { I.cat = e.target.value; keep(); vIssue(); };
+  $$("[data-icat]").forEach(x => x.onclick = () => { I.cat = x.dataset.icat; keep(); vIssue(); });
+  const sheet = on => { keep(); I.sheet = on; vIssue(); };
+  $("#imbar").onclick = () => sheet(true); $("#ishut").onclick = () => sheet(false); $("#ibk").onclick = () => sheet(false);
   $$("[data-ip]").forEach(x => x.onclick = () => { keep(); issPick(Number(x.dataset.ip)); });
   $$("[data-iq]").forEach(x => x.onclick = () => { keep(); const l = I.cart[Number(x.dataset.iq)], it = itemById(l.id), n = l.qty + Number(x.dataset.d); if (n < 1) I.cart.splice(Number(x.dataset.iq), 1); else if (n > it.qty) return toast("Only " + fmt(it.qty) + " in stock", true); else l.qty = n; vIssue(); });
   $$("[data-iqi]").forEach(x => x.onchange = () => { keep(); const l = I.cart[Number(x.dataset.iqi)], it = itemById(l.id); let n = Math.max(1, Math.round(num(x.value))); if (n > it.qty) { n = it.qty; toast("Only " + fmt(it.qty) + " in stock", true); } l.qty = n; vIssue(); });
   $$("[data-irm]").forEach(x => x.onclick = () => { keep(); I.cart.splice(Number(x.dataset.irm), 1); vIssue(); });
   ["i_type", "i_to", "i_reason", "i_date", "i_note"].forEach(id => $("#" + id).onchange = keep);
-  $("#i_clr").onclick = () => { I.cart = []; vIssue(); };
+  $("#i_clr").onclick = () => { I.cart = []; I.sheet = false; vIssue(); };
   $("#i_go").onclick = async () => {
     keep(); if (!I.to.trim()) return toast("Enter who the stock is issued to", true);
     const btn = $("#i_go"); btn.disabled = true; const ref = "ISS-" + Date.now().toString(36).toUpperCase().slice(-6); let ok = 0, bad = [];
     for (const l of I.cart) { const it = itemById(l.id); try { await applyStock(it, "OUT", l.qty, { reason: I.reason, ref, note: I.note, meta: { txn_date: I.date || today(), issued_to: I.to.trim(), issue_type: I.type } }); ok++; } catch (e) { bad.push(iname(it) + ": " + e.message); } }
-    I.cart = I.cart.filter((l, n) => false || bad.some(x => x.startsWith(iname(itemById(l.id)))));
+    I.cart = I.cart.filter((l, n) => false || bad.some(x => x.startsWith(iname(itemById(l.id))))); if (!I.cart.length) I.sheet = false;
     toast(`Issued ${ok} item(s) · ${ref}${bad.length ? " · " + bad.length + " failed" : ""}`, !!bad.length);
     if (bad.length) modal("Some items were not issued", `<ul style="padding-left:18px;margin:0">${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`, `<button class="btn pri" data-closem>OK</button>`);
     await reload();
@@ -1110,19 +1158,20 @@ S.posTab = "full"; S.bq = "";
 function stashPos() { const h = $("#posHost"); if (h && h.parentElement && h.parentElement.id !== "posStash") { h.hidden = true; $("#posStash").appendChild(h); } }
 function vPos() {
   stashPos();
-  const tabs = `<div class="tabs2"><button data-ptab="full" class="${S.posTab === "full" ? "on" : ""}">POS</button><button data-ptab="hist" class="${S.posTab === "hist" ? "on" : ""}">Customer returns</button></div>`;
-  if (S.posTab === "hist") return vPosHist(tabs);
-  $("#page").innerHTML = tabs + '<div id="posMount"></div>';
-  document.documentElement.style.setProperty("--barh", (($(".bar") || {}).offsetHeight || 66) + 64 + "px");
+  $("#page").classList.add("posv");
+  $("#page").innerHTML = '<div id="posMount"></div>';
+  const pg = $("#page"), padT = parseFloat(getComputedStyle(pg).paddingTop) || 16;
+  document.documentElement.style.setProperty("--barh", (($(".bar") || {}).offsetHeight || 66) + padT + 8 + "px");
   const h = $("#posHost"); $("#posMount").appendChild(h); h.hidden = false;
   if (window.PosApp) PosApp.open();
 }
 function vPosHist(tabs) {
   const q = (S.bq || "").toLowerCase(), L = posBills().filter(o => !q || (billNo(o) + (o.customer_name || "") + (o.customer_phone || "") + (o.items || []).map(i => i.name).join(" ")).toLowerCase().includes(q));
   const tot = L.reduce((a, o) => a + num(o.subtotal), 0);
-  $("#page").innerHTML = head("Customer returns", "Customer ne bill ka saaman wapas kiya? Bill chuno → Return dabao → items shelf stock mein wapas jud jaate hain aur bill ka amount (refund) kam ho jaata hai.") + banner() + tabs +
+  $("#page").innerHTML = head("POS History", "Customer returns — customer ne bill ka saaman wapas kiya? Bill chuno → Return dabao → items shelf stock mein wapas jud jaate hain aur bill ka amount (refund) kam ho jaata hai.") + banner() + tabs +
     `<div class="tools"><input type="search" id="bq" placeholder="Search bill no., customer, product…" value="${esc(S.bq || "")}"><span class="mut">${L.length} bills · ${inr(tot)}</span></div>
     <div class="tw" style="max-height:calc(100vh - 290px)"><table><thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th class="n">Total</th><th></th></tr></thead><tbody>${L.slice(0, 300).map(o => `<tr><td><b>${esc(billNo(o))}</b></td><td>${dt(billDate(o))}</td><td>${esc(o.customer_name || o.customerName || "Walk-in")}<br><small class="mut">${esc(o.customer_phone || o.customerPhone || "")}</small></td><td>${(o.items || []).map(i => esc(i.name) + " ×" + i.qty).join(", ") || '<span class="mut">fully returned</span>'}</td><td>${esc(String(o.payment_method || o.paymentMethod || "").toUpperCase())}</td><td class="n"><b>${inr(o.subtotal)}</b>${/Return:/.test(o.notes || "") ? '<br><small class="outc">returned</small>' : ""}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-ret="${o.id}" ${(o.items || []).length ? "" : "disabled"}>Return</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No POS bills yet</td></tr>'}</tbody></table></div>`;
+  bindHist();
   $("#bq").oninput = e => { S.bq = e.target.value; const p = e.target.selectionStart; vPosHist(tabs); const n = $("#bq"); n.focus(); n.setSelectionRange(p, p); };
 }
 function returnModal(id) {
