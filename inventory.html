@@ -141,6 +141,10 @@ body.posonly .tabs2{display:none}
 .posg>div{min-width:0}@media(max-width:1000px){.posg{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:821px){.pxscope .px-filt{display:contents}}
 @media(max-width:640px){.pgrid{gap:12px}}
+.pubbox{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}
+.swt{display:flex;align-items:center;gap:12px;padding:8px 0;cursor:pointer}.swt input{position:absolute;opacity:0;pointer-events:none}
+.swt .sl{flex:none;width:44px;height:26px;border-radius:99px;background:#cbd5e1;position:relative;transition:.15s}.swt .sl:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.swt input:checked+.sl{background:#16a34a}.swt input:checked+.sl:after{left:21px}.swt small{display:block;color:var(--mut);font-size:12px}
 
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
@@ -702,7 +706,7 @@ function buildGroups() {
   S.groups = S.products.map(p => {
     const items = S.items.filter(i => i.pid === p.id), tr = items.filter(i => i.qty != null), total = tr.reduce((a, i) => a + i.qty, 0);
     const low = p.low_threshold != null && p.low_threshold !== "" ? Number(p.low_threshold) : LOW_DEFAULT, high = p.high_threshold != null && p.high_threshold !== "" ? Number(p.high_threshold) : HIGH_DEFAULT;
-    const g = { id: p.id, p, name: p.name, category: p.cat || "", brand: p.brand || "", sku: baseSku(p), image: ((p.img || [])[0]) || "", items, total, tracked: tr.length, low, high, price: minPriceOf(p), published: p.status !== "draft", customLow: p.low_threshold != null, customHigh: p.high_threshold != null };
+    const g = { id: p.id, p, name: p.name, category: p.cat || "", brand: p.brand || "", sku: baseSku(p), image: ((p.img || [])[0]) || "", items, total, tracked: tr.length, low, high, price: minPriceOf(p), published: p.status !== "draft", printx: !!p.pub_printx, customLow: p.low_threshold != null, customHigh: p.high_threshold != null };
     g.status = !tr.length ? "na" : total <= 0 ? "out" : total <= low ? "low" : total > high ? "over" : "ok"; return g;
   });
   S.items.forEach(i => { const g = groupById(i.pid); i.group = g; });
@@ -768,6 +772,11 @@ async function fallbackApply(item, type, qty) {
 async function saveProduct(pid, patch) {
   const { error } = await sb().rpc("inv_update_product", { p_id: pid, p_patch: patch });
   if (error) throw new Error(missingFn(error) ? "Run supabase/inventory_setup.sql once (v4) to enable product editing" : error.message);
+}
+async function createProduct(patch) {
+  const { data, error } = await sb().rpc("inv_create_product", { p_patch: patch });
+  if (error) throw new Error(missingFn(error) ? "Run supabase/inventory_setup.sql once (v5) to enable Add product" : error.message);
+  return data;
 }
 async function addVendor(v) {
   const r = await sb().from("inv_vendors").insert(v).select().single();
@@ -867,13 +876,13 @@ function vItemsRaw() {
   L.forEach(g => {
     if (g.category !== lastCat) { lastCat = g.category; rows += `<tr class="cathd"><td colspan="8">${esc(g.category || "Uncategorised")}</td></tr>`; }
     const open = S.open.has(g.id) || (S.q && g.items.length > 1), allSel = g.items.length && g.items.every(i => S.sel.has(i.id)), some = g.items.some(i => S.sel.has(i.id));
-    rows += `<tr class="grow"><td><input type="checkbox" data-selg="${g.id}" ${allSel ? "checked" : ""} ${some && !allSel ? 'class="part"' : ""}></td><td><div class="itc">${thumb({ image: g.image, name: g.name })}<div><b><a href="#" data-open="${g.id}" style="color:inherit;text-decoration:none">${esc(g.name)}</a></b><small>${esc(g.sku)}${g.published ? "" : " · draft"}${g.brand ? " · " + esc(g.brand) : ""}</small></div></div></td>
+    rows += `<tr class="grow"><td><input type="checkbox" data-selg="${g.id}" ${allSel ? "checked" : ""} ${some && !allSel ? 'class="part"' : ""}></td><td><div class="itc">${thumb({ image: g.image, name: g.name })}<div><b><a href="#" data-open="${g.id}" style="color:inherit;text-decoration:none">${esc(g.name)}</a></b><small>${esc(g.sku)}${g.published ? "" : " · inventory only"}${g.printx ? " · PrintX" : ""}${g.brand ? " · " + esc(g.brand) : ""}</small></div></div></td>
       <td>${g.items.length > 1 || g.items[0]?.variant ? `<button class="btn sm" data-tog="${g.id}">${open ? "▾" : "▸"} ${g.items.length} variant${g.items.length > 1 ? "s" : ""}</button>` : '<span class="mut">Single</span>'}</td>
       <td class="n"><b>${g.tracked ? fmt(g.total) : "—"}</b></td><td class="n mut">${g.low} / ${g.high}</td><td>${gPill(g)}</td><td class="n">${g.price ? inr(g.price) : "—"}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-recv="${g.id}">+ Receive</button> <button class="btn sm" data-edit="${g.id}">${ic("edit")}Edit</button></td></tr>`;
     if (open) g.items.forEach(i => rows += `<tr class="vrow"><td><input type="checkbox" data-sel="${i.id}" ${S.sel.has(i.id) ? "checked" : ""}></td><td><div class="vn">${esc(i.variant || "Default")}<small>${esc(i.sku)}</small></div></td><td></td><td class="n"><b>${i.qty == null ? "—" : fmt(i.qty)}</b></td><td></td><td>${stPill(i)}</td><td></td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-mv="${i.id}" data-t="IN">+ In</button> <button class="btn sm" data-mv="${i.id}" data-t="OUT">− Out</button> <button class="btn sm" data-mv="${i.id}" data-t="ADJUST">Count</button></td></tr>`);
   });
   const bulk = S.sel.size ? `<div class="bulk"><b>${S.sel.size} variant${S.sel.size > 1 ? "s" : ""} selected</b><button class="btn sm" data-bulk="add">+ Add qty</button><button class="btn sm" data-bulk="sub">− Remove qty</button><button class="btn sm" data-bulk="set">Set qty</button><button class="btn sm" data-bulk="thr">Thresholds</button><button class="btn sm" data-bulk="cat">Category</button><button class="btn sm" data-bulk="clear">Clear</button></div>` : "";
-  $("#page").innerHTML = head("Stock", `${fmt(L.length)} products · ${fmt(vars)} variants · ${fmt(units)} units. New products are added from the website admin panel.`, `<a class="btn" href="admin.html#products" target="_blank">${ic("plus")}Add product (website admin)</a><button class="btn" id="stCat">${ic("tag")}Categories</button><button class="btn" id="stExp">${ic("down")}Export CSV</button>`) + banner() +
+  $("#page").innerHTML = head("Stock", `${fmt(L.length)} products · ${fmt(vars)} variants · ${fmt(units)} units. Add products here — choose where each one is published.`, `<button class="btn pri" id="stAdd">${ic("plus")}Add product</button><button class="btn" id="stCat">${ic("tag")}Categories</button><button class="btn" id="stExp">${ic("down")}Export CSV</button>`) + banner() +
     `<div class="tools"><input type="search" id="fq" placeholder="Filter by name, SKU, colour, size…" value="${esc(S.q)}"><select id="fc"><option value="">All categories</option>${catList().map(c => `<option ${S.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select><select id="fs">${[["", "All status"], ["ok", "In stock"], ["low", "Low stock"], ["out", "Out of stock"], ["over", "Overstock"], ["na", "Not set"]].map(([k, v]) => `<option value="${k}" ${S.st === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm" id="expAll">Expand / collapse all</button></div>${bulk}
     <div class="tw" style="max-height:calc(100vh - 270px)"><table class="stk"><thead><tr><th style="width:34px"><input type="checkbox" id="selAll"></th><th>Product</th><th>Variants</th><th class="n">On hand</th><th class="n">Low / High</th><th>Status</th><th class="n">Price</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty">No products match</td></tr>'}</tbody></table></div>`;
   const fq = $("#fq"); fq.oninput = e => { S.q = e.target.value; const p = e.target.selectionStart; vItems(); const n = $("#fq"); n.focus(); n.setSelectionRange(p, p); };
@@ -881,7 +890,7 @@ function vItemsRaw() {
   $("#expAll").onclick = () => { if (S.open.size) S.open.clear(); else L.forEach(g => S.open.add(g.id)); vItems(); };
   $("#selAll").onchange = e => { L.forEach(g => g.items.forEach(i => e.target.checked ? S.sel.add(i.id) : S.sel.delete(i.id))); vItems(); };
   $$("[data-selg]").forEach(c => { if (c.classList.contains("part")) c.indeterminate = true; });
-  $("#stCat").onclick = catModal;
+  $("#stCat").onclick = catModal; $("#stAdd").onclick = addModal;
   $("#stExp").onclick = () => csvDownload("bazarville-stock.csv", [["Product", "SKU", "Category", "Variant", "Variant SKU", "On hand", "Low threshold", "High threshold", "Status"], ...L.flatMap(g => g.items.map(i => [g.name, g.sku, g.category, i.variant, i.sku, i.qty ?? "", g.low, g.high, stLabel[g.status]]))]);
 }
 
@@ -889,7 +898,7 @@ function vItemsRaw() {
 function openItem(id) {
   const g = groupById(id); if (!g) return; const H = allMoves().filter(m => m.pid === g.id);
   $("#drawer").innerHTML = `<div class="dh"><div style="display:flex;gap:12px;align-items:center;min-width:0">${thumb({ image: g.image, name: g.name })}<div style="min-width:0"><b style="font-size:17px">${esc(g.name)}</b><div class="mut">${esc(g.sku)} · ${esc(g.category || "Uncategorised")}</div></div></div><button class="btn sm ico" data-closed>${ic("x")}</button></div>
-  <div style="padding:18px 22px"><div style="display:flex;gap:8px;margin-bottom:14px">${gPill(g)}${g.published ? "" : '<span class="pill s-na">Draft on website</span>'}</div>
+  <div style="padding:18px 22px"><div style="display:flex;gap:8px;margin-bottom:14px">${gPill(g)}<span class="pill ${g.published ? "s-ok" : "s-na"}">${g.published ? "On Bazarville website" : "Inventory only"}</span>${g.printx ? '<span class="pill s-ok">On PrintX website</span>' : ""}</div>
   <div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><div><span>On hand</span><b>${g.tracked ? fmt(g.total) : "Not set"}</b></div></div><div class="kpi"><div><span>Retail value</span><b>${inr(g.total * g.price)}</b></div></div><div class="kpi"><div><span>Low alert at</span><b>≤ ${g.low}</b></div></div><div class="kpi"><div><span>Overstock above</span><b>${g.high}</b></div></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"><button class="btn pri" data-recv="${g.id}">+ Receive</button><button class="btn" data-edit="${g.id}">${ic("edit")}Edit product</button></div>
   <h3 style="margin:6px 0 8px">Variants</h3>${g.items.map(i => `<div class="rowi" style="border:1px solid var(--line2);border-radius:10px;margin-bottom:6px"><div><b>${esc(i.variant || "Default")}</b><small class="mut">${esc(i.sku)}</small></div><div style="text-align:right">${stPill(i)} <b>${i.qty == null ? "—" : fmt(i.qty)}</b><br><button class="btn sm" data-mv="${i.id}" data-t="IN">+</button> <button class="btn sm" data-mv="${i.id}" data-t="OUT">−</button> <button class="btn sm" data-mv="${i.id}" data-t="ADJUST">Count</button></div></div>`).join("")}
@@ -898,6 +907,34 @@ function openItem(id) {
 }
 
 /* ---------- product edit (details, thresholds, SEO) ---------- */
+function pubSwitches(pfx, b, p) {
+  return `<div class="pubbox"><div class="hint" style="margin:0 0 8px"><b>Where should this product appear?</b> Inventory + POS always have it. Turn a switch ON only to publish on that website.</div>
+    <label class="swt"><input type="checkbox" id="${pfx}_pubb" ${b ? "checked" : ""}><span class="sl"></span><span><b>Publish on Bazarville website</b><small>OFF = saved in inventory only (draft on the website)</small></span></label>
+    <label class="swt"><input type="checkbox" id="${pfx}_pubp" ${p ? "checked" : ""}><span class="sl"></span><span><b>Publish on PrintX website</b><small>OFF = not shown on PrintX</small></span></label></div>`;
+}
+function addModal() {
+  const inp = (k, l, ex = "") => `<div><label>${l}</label><input id="a_${k}" ${ex}></div>`;
+  modal("Add product", `<div class="fg">${inp("name", "Product name *")}${inp("sku", "SKU", 'placeholder="auto if empty"')}
+    <div><label>Category</label>${catSelect("a_cat", "")}</div>${inp("brand", "Brand")}${inp("price", "Selling price (₹)", 'type="number" min="0"')}${inp("qty", "Opening stock (units)", 'type="number" min="0"')}
+    ${inp("low", "Low stock threshold", `type="number" min="0" placeholder="default ${LOW_DEFAULT}"`)}${inp("high", "Overstock threshold", `type="number" min="0" placeholder="default ${HIGH_DEFAULT}"`)}
+    <div class="full"><label>Photo</label><input id="a_img" type="file" accept="image/*"><div id="a_prev" style="margin-top:6px"></div></div>
+    <div class="full"><label>Description</label><textarea id="a_desc" rows="3"></textarea></div></div>
+    ${pubSwitches("a", false, false)}
+    <div class="hint">Colours, sizes, extra photos and tier pricing can be added later in the website admin. Both switches OFF = the product lives only in Inventory and POS.</div>`,
+    `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="a_go">Save product</button>`, true);
+  catBind("a_cat"); { const s = $("#a_cat"), o = document.createElement("option"); o.value = ""; o.textContent = "— Select category —"; s.insertBefore(o, s.firstChild); s.value = ""; }
+  $("#a_img").onchange = e => { const f = e.target.files[0]; $("#a_prev").innerHTML = f ? `<img src="${URL.createObjectURL(f)}" style="height:80px;border-radius:10px">` : ""; };
+  $("#a_go").onclick = async () => {
+    const v = k => $("#a_" + k).value.trim(); if (!v("name")) return toast("Product name is required", true);
+    const lo = v("low"), hi = v("high"); if (lo !== "" && hi !== "" && num(lo) >= num(hi)) return toast("High threshold must be above low threshold", true);
+    const pubB = $("#a_pubb").checked, pubP = $("#a_pubp").checked; $("#a_go").disabled = true;
+    try {
+      let image = ""; const f = $("#a_img").files[0]; if (f) { toast("Uploading photo…"); image = await BazDS.uploadImage(f, "products"); }
+      await createProduct({ name: v("name"), sku: v("sku"), cat: catVal("a_cat"), brand: v("brand"), price: v("price"), qty: v("qty"), low_threshold: lo, high_threshold: hi, desc: $("#a_desc").value, image, image_alt: v("name"), bazarville: pubB, printx: pubP });
+      closeModal(); toast("Product added" + (pubB ? " · live on Bazarville" : " · inventory only")); await reload();
+    } catch (e) { toast(e.message, true); $("#a_go").disabled = false; }
+  };
+}
 function editModal(id) {
   const g = groupById(id); if (!g) return; const p = g.p, mt = p.metaTitle ?? p.meta_title ?? "", md = p.metaDescription ?? p.meta_description ?? "";
   const inp = (k, l, v, ex = "") => `<div><label>${l}</label><input id="e_${k}" value="${esc(v ?? "")}" ${ex}></div>`;
@@ -905,6 +942,7 @@ function editModal(id) {
     <div><label>Category</label>${catSelect("e_cat", p.cat || "")}</div>${inp("brand", "Brand", p.brand)}
     ${inp("low", "Low stock threshold (units)", p.low_threshold ?? "", `type="number" min="0" placeholder="default ${LOW_DEFAULT}"`)}${inp("high", "High stock (overstock) threshold", p.high_threshold ?? "", `type="number" min="0" placeholder="default ${HIGH_DEFAULT}"`)}
     <div class="full"><label>Product description</label><textarea id="e_desc" rows="3">${esc(p.desc || "")}</textarea></div></div>
+    ${pubSwitches("e", p.status !== "draft", !!p.pub_printx)}
     <h3 style="margin:18px 0 4px">SEO</h3><div class="hint" style="margin:0 0 10px">Existing values are shown — nothing is overwritten unless you change it.</div>
     <div class="fg">${inp("slug", "URL slug", p.slug || "")}${inp("kw", "Keywords (comma separated)", p.meta_keywords || "")}
     <div class="full"><label>Meta title <span class="mut" id="c_mt"></span></label><input id="e_mt" value="${esc(mt)}"></div><div class="full"><label>Meta description <span class="mut" id="c_md"></span></label><textarea id="e_md" rows="2">${esc(md)}</textarea></div>
@@ -916,7 +954,7 @@ function editModal(id) {
   $("#e_go").onclick = async () => {
     const v = k => $("#e_" + k).value.trim(), lo = v("low"), hi = v("high"); if (!v("name")) return toast("Name is required", true);
     if (lo !== "" && hi !== "" && num(lo) >= num(hi)) return toast("High threshold must be above low threshold", true);
-    const patch = { name: v("name"), cat: catVal("e_cat"), brand: v("brand"), sku: v("sku"), low_threshold: lo, high_threshold: hi, desc: $("#e_desc").value, slug: v("slug"), meta_title: v("mt"), meta_description: v("md"), meta_keywords: v("kw"), image_alt: v("alt") };
+    const patch = { name: v("name"), cat: catVal("e_cat"), brand: v("brand"), sku: v("sku"), low_threshold: lo, high_threshold: hi, desc: $("#e_desc").value, slug: v("slug"), meta_title: v("mt"), meta_description: v("md"), meta_keywords: v("kw"), image_alt: v("alt"), bazarville: $("#e_pubb").checked, printx: $("#e_pubp").checked };
     $("#e_go").disabled = true; try { await saveProduct(g.id, patch); closeModal(); toast("Product saved"); await reload(); } catch (e) { toast(e.message, true); $("#e_go").disabled = false; }
   };
 }
@@ -1089,7 +1127,7 @@ function issPick(pid) {
 }
 function vIssue() {
   const I = S.iss, q = I.q.trim().toLowerCase(), fo = document.activeElement && document.activeElement.id;
-  const list = S.groups.filter(g => g.published !== false && (!I.cat || g.category === I.cat) && (!q || (g.name + " " + g.sku + " " + g.items.map(i => i.sku + " " + i.variant).join(" ")).toLowerCase().includes(q))).slice(0, 80);
+  const list = S.groups.filter(g => (!I.cat || g.category === I.cat) && (!q || (g.name + " " + g.sku + " " + g.items.map(i => i.sku + " " + i.variant).join(" ")).toLowerCase().includes(q))).slice(0, 80);
   I.cart = I.cart.filter(l => itemById(l.id)); const units = I.cart.reduce((a, l) => a + l.qty, 0);
   keepScroll(() => {
     $("#page").innerHTML = head("Issue stock", "Pick products, set who they go to, and issue. Stock reduces on the website and POS immediately.") + banner() +

@@ -236,6 +236,8 @@ begin
   if p_patch ? 'meta_description' then update public.products set meta_description = p_patch->>'meta_description' where id = p_id; end if;
   if p_patch ? 'meta_keywords' then update public.products set meta_keywords = p_patch->>'meta_keywords' where id = p_id; end if;
   if p_patch ? 'image_alt' then update public.products set image_alt = p_patch->>'image_alt' where id = p_id; end if;
+  if p_patch ? 'bazarville' then update public.products set status = case when (p_patch->>'bazarville')::boolean then 'published' else 'draft' end where id = p_id; end if;
+  if p_patch ? 'printx' then update public.products set pub_printx = (p_patch->>'printx')::boolean where id = p_id; end if;
   if p_patch ? 'desc' then
     select coalesce(color_images,'{}'::jsonb) into ci from public.products where id = p_id;
     update public.products set color_images = jsonb_set(ci, '{_desc}', to_jsonb(coalesce(p_patch->>'desc','')), true) where id = p_id;
@@ -243,3 +245,30 @@ begin
 end $$;
 revoke all on function public.inv_update_product(bigint,jsonb) from public, anon;
 grant execute on function public.inv_update_product(bigint,jsonb) to authenticated;
+
+-- ============ v5: publish switches + add product from Inventory ============
+-- status = 'published' → visible on the Bazarville website; 'draft' → Inventory/POS only.
+alter table public.products add column if not exists pub_printx boolean not null default false;
+
+create or replace function public.inv_create_product(p_patch jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare nid bigint; q int; pr numeric; nm text; st text; imgs jsonb; ci jsonb := '{}'::jsonb;
+begin
+  if auth.uid() is null then raise exception 'Please login'; end if;
+  nm := btrim(coalesce(p_patch->>'name',''));
+  if nm = '' then raise exception 'Product name is required'; end if;
+  q := nullif(p_patch->>'qty','')::int; pr := nullif(p_patch->>'price','')::numeric;
+  st := case when coalesce((p_patch->>'bazarville')::boolean,false) then 'published' else 'draft' end;
+  imgs := case when coalesce(p_patch->>'image','') <> '' then jsonb_build_array(p_patch->>'image') else '[]'::jsonb end;
+  if coalesce(p_patch->>'desc','') <> '' then ci := jsonb_build_object('_desc', p_patch->>'desc'); end if;
+  insert into public.products(name, cat, brand, sku, status, pub_printx, images, tiers, color_images, color_stock, stock, low_threshold, high_threshold, image_alt)
+  values (nm, coalesce(nullif(btrim(p_patch->>'cat'),''),'Uncategorised'), coalesce(p_patch->>'brand',''), nullif(btrim(p_patch->>'sku'),''), st,
+    coalesce((p_patch->>'printx')::boolean,false), imgs,
+    case when pr is not null then jsonb_build_array(jsonb_build_object('min',1,'price',pr)) else '[]'::jsonb end,
+    ci, case when q is not null then jsonb_build_object('_total', q) else '{}'::jsonb end, coalesce(q,0) > 0,
+    nullif(p_patch->>'low_threshold','')::int, nullif(p_patch->>'high_threshold','')::int, nullif(p_patch->>'image_alt',''))
+  returning id into nid;
+  return nid;
+end $$;
+revoke all on function public.inv_create_product(jsonb) from public, anon;
+grant execute on function public.inv_create_product(jsonb) to authenticated;
