@@ -127,6 +127,20 @@ body.rcpt-mode .app,body.rcpt-mode #drawer,body.rcpt-mode #modals,body.rcpt-mode
 body.posonly .side,body.posonly .gsearch,body.posonly .burger,body.posonly #btnPOS,body.posonly .bar [data-act],body.posonly .tabs2 [data-ptab=hist]{display:none!important}body.posonly .app{grid-template-columns:1fr}body.posonly #btnOut2{display:inline-flex!important}body.posonly .page{padding:10px 14px}
 @media(max-width:640px){.alertbar{padding:8px 14px}.posbtn{padding:0 12px}.bar #btnRefresh{display:none}}
 body.posonly .tabs2{display:none}
+/* ---- Hitarth fixes: sticky filters, POS-like cards, z-index ---- */
+.alertbar{top:var(--bh,0px)}
+.issfilt{position:sticky;top:var(--stk,64px);z-index:20;background:var(--bg,#f4f6f8);padding:6px 0 8px;margin-bottom:6px}
+.isrch{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:0 12px}.isrch input{flex:1;border:0;outline:0;background:transparent;padding:12px 2px;font-size:15px;min-width:0}
+.ichips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.ichips::-webkit-scrollbar{display:none}
+.ichips button{white-space:nowrap;padding:9px 16px;border-radius:99px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.ichips button.on{background:var(--ink);color:#c6f000;border-color:var(--ink)}
+.pgrid .pc{padding:0;overflow:hidden;border-radius:18px;gap:2px}.pgrid .pc .thumb{width:100%;height:auto;aspect-ratio:1/1;border-radius:0;margin:0}.pgrid .pc b,.pgrid .pc small,.pgrid .pc .st{padding:0 12px}.pgrid .pc b{padding-top:8px;font-size:14px}.pgrid .pc .st{padding-bottom:12px;font-weight:600}
+@media(max-width:820px){.pxscope .px-top{z-index:1}
+.pxscope .px-filt{position:sticky;top:-10px;z-index:20;background:#eef0ea;margin:0 -12px;padding:6px 12px 2px}
+.pxscope .px-filt .px-search{position:static}.pxscope .px-cats{margin:0 -12px;position:static}
+.side{z-index:95}.back{z-index:94}}
+.posg>div{min-width:0}@media(max-width:1000px){.posg{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:821px){.pxscope .px-filt{display:contents}}
+@media(max-width:640px){.pgrid{gap:12px}}
 
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
@@ -481,11 +495,11 @@ body.paper-58 .pxscope #receipt{width:54mm}
   <main class="px-main">
     <!-- catalogue -->
     <section class="px-cat">
-      <div class="px-search">
+      <div class="px-filt"><div class="px-search">
         <span>🔍</span>
         <input id="search" type="search" placeholder="Search products…" title="F2 = focus, Enter = add first match" autocomplete="off">
       </div>
-      <div class="px-cats" id="cats"></div>
+      <div class="px-cats" id="cats"></div></div>
       <div class="px-grid" id="grid"></div>
     </section>
 
@@ -791,6 +805,8 @@ function keepScroll(fn) { const y = window.scrollY, h = document.documentElement
 function catSelect(id, cur) { const cats = catList(); if (cur && !cats.includes(cur)) cats.push(cur); return `<select id="${id}">${cats.map(c => `<option ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("")}<option value="__new">➕ New category…</option></select><input id="${id}_n" placeholder="New category name" hidden style="margin-top:6px">`; }
 function catBind(id) { const s = $("#" + id); if (s) s.onchange = () => { $("#" + id + "_n").hidden = s.value !== "__new"; if (s.value === "__new") $("#" + id + "_n").focus(); }; }
 function catVal(id) { const s = $("#" + id); return s.value === "__new" ? $("#" + id + "_n").value.trim() : s.value; }
+function setStk() { const b = $(".bar"), a = $("#alertbar"); document.documentElement.style.setProperty("--stk", ((b ? b.offsetHeight : 60) + (a && !a.hidden ? a.offsetHeight : 0)) + "px"); document.documentElement.style.setProperty("--bh", (b ? b.offsetHeight : 60) + "px"); }
+window.addEventListener("resize", () => setStk());
 function alertBar() {
   const el = $("#alertbar"); if (!el) return; const L = lowGroups();
   if (POSONLY || !L.length || S.view === "pos") { el.hidden = true; return; }
@@ -805,7 +821,7 @@ const gPill = g => pill(g.status);
 function render() {
   if (POSONLY) { S.view = "pos"; document.body.classList.add("posonly"); }
   if (typeof stashPos === "function") stashPos();
-  $("#whoami").textContent = ME ? who() : ""; alertBar();
+  $("#whoami").textContent = ME ? who() : ""; alertBar(); setStk();
   const low = lowGroups().length;
   $("#nav").innerHTML = NAV.map(([k, t, i]) => (SECT[k] ? `<h6>${SECT[k]}</h6>` : "") + `<button data-nav="${k}" class="${S.view === k ? "on" : ""}">${ic(i)}${t}${k === "items" && low ? `<span class="bd">${low}</span>` : ""}${k === "sales" && overGroups().length ? `<span class="bd" style="background:#dbeafe;color:#1d4ed8">${overGroups().length}</span>` : ""}</button>`).join("");
   ({ dash: vDash, items: vItems, ops: vOps, issue: vIssue, vend: vVend, pos: vPos, take: vTake, moves: vMoves, rep: vRep, sales: vSales, set: vSet }[S.view] || vDash)();
@@ -1044,11 +1060,13 @@ function posIssueRows() {
   return L;
 }
 function movesFiltered() { const base = S.hist === "all" ? allMoves() : posIssueRows(); return base.filter(m => (!S.mtype || m.type === S.mtype) && (!S.mf || String(m.when).slice(0, 10) >= S.mf) && (!S.mt || String(m.when).slice(0, 10) <= S.mt) && (!S.mq || (m.name + " " + (m.ref || "") + " " + (m.reason || "") + " " + (m.by || "") + " " + (m.note || "") + " " + (m.issued_to || "") + " " + (m.category || "")).toLowerCase().includes(S.mq.toLowerCase()))); }
+function histTabs(cur) { return `<div class="tabs2"><button data-hist="pos" class="${cur === "pos" ? "on" : ""}">POS &amp; Issues</button><button data-hist="all" class="${cur === "all" ? "on" : ""}">All stock movements</button><button data-hist="ret" class="${cur === "ret" ? "on" : ""}">Customer returns</button></div>`; }
 function vMoves() {
+  if (S.hist === "ret") return vPosHist();
   const L = movesFiltered(), inn = L.filter(m => m.delta > 0).reduce((a, m) => a + m.delta, 0), out = L.filter(m => m.delta < 0).reduce((a, m) => a - m.delta, 0), all = S.hist === "all";
   const types = all ? Object.entries(tLabel) : [["POS", "POS sale"], ["OUT", "Issue"], ["RETURN", "Return"]];
   $("#page").innerHTML = head("POS History", "Every sale and issue — who got what, when, and who gave it", `<button class="btn" id="mExp">${ic("down")}Export CSV</button>`) + banner() +
-    `<div class="tabs2"><button data-hist="pos" class="${!all ? "on" : ""}">POS &amp; Issues</button><button data-hist="all" class="${all ? "on" : ""}">All stock movements</button></div>
+    histTabs(all ? "all" : "pos") + `
     <div class="tools"><input type="search" id="mq" placeholder="Search product, bill no., person, user…" value="${esc(S.mq)}"><select id="mt">${[["", "All types"], ...types].map(([k, v]) => `<option value="${k}" ${S.mtype === k ? "selected" : ""}>${v}</option>`).join("")}</select><input type="date" id="mf" value="${S.mf}"><input type="date" id="mto" value="${S.mt}"><span class="mut">${L.length} entries · <span class="in">+${fmt(inn)}</span> / <span class="outc">−${fmt(out)}</span> units</span></div>
     <div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>Date</th><th>Reference</th><th>Product</th><th>Category</th><th>Variant</th><th>${all ? "Reason" : "Issued to"}</th><th class="n">Qty</th>${all ? '<th class="n">Balance</th>' : ""}<th>${all ? "By" : "Issued by"}</th><th>Type</th></tr></thead><tbody>${L.slice(0, 700).map(m => `<tr><td>${dt(m.when)}</td><td>${esc(m.ref || "")}</td><td><b>${esc((m.name || "").split(" — ")[0])}</b></td><td>${esc(m.category || "")}</td><td>${esc(m.variant || "")}</td><td>${all ? esc(m.reason || "") : esc(m.issued_to || "—") + (m.issue_type ? `<br><small class="mut">${esc(m.issue_type)}</small>` : "")}</td><td class="n ${m.delta >= 0 ? "in" : "outc"}">${m.delta >= 0 ? "+" : ""}${fmt(m.delta)}</td>${all ? `<td class="n">${m.balance == null ? "" : fmt(m.balance)}</td>` : ""}<td>${esc(m.by || "")}</td><td><span class="pill ${m.type === "POS" ? "s-pos" : m.type === "RETURN" ? "s-low" : "s-ok"}">${tLabel[m.type] || m.type}</span></td></tr>`).join("") || `<tr><td colspan="10" class="empty">Nothing here yet</td></tr>`}</tbody></table></div>`;
   $$("[data-hist]").forEach(b => b.onclick = () => { S.hist = b.dataset.hist; S.mtype = ""; vMoves(); });
@@ -1075,7 +1093,7 @@ function vIssue() {
   I.cart = I.cart.filter(l => itemById(l.id)); const units = I.cart.reduce((a, l) => a + l.qty, 0);
   keepScroll(() => {
     $("#page").innerHTML = head("Issue stock", "Pick products, set who they go to, and issue. Stock reduces on the website and POS immediately.") + banner() +
-    `<div class="posg"><div><div class="tools" style="margin-bottom:10px"><input type="search" id="iq" placeholder="Search name, SKU, colour…" value="${esc(I.q)}" autocomplete="off"><select id="icat"><option value="">All categories</option>${catList().map(c => `<option ${I.cat === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+    `<div class="posg"><div><div class="issfilt"><div class="isrch"><span>🔍</span><input type="search" id="iq" placeholder="Search products…" value="${esc(I.q)}" autocomplete="off"></div><div class="ichips">${["", ...catList()].map(c => `<button data-icat="${esc(c)}" class="${I.cat === c ? "on" : ""}">${c ? esc(c) : "All"}</button>`).join("")}</div></div>
       <div class="pgrid">${list.map(g => `<button class="pc" data-ip="${g.id}" ${g.tracked && g.total <= 0 ? "disabled" : ""}>${thumb({ image: g.image, name: g.name })}<b>${esc(g.name)}</b><small>${esc(g.category)}</small><span class="st ${g.status === "out" ? "outc" : g.status === "low" ? "lowc" : "mut"}">${g.tracked ? (g.total <= 0 ? "Out of stock" : fmt(g.total) + " in stock") : "stock not set"}</span></button>`).join("") || '<div class="empty">No products match</div>'}</div></div>
     <div class="card cartc"><div class="hd">Issue list <span class="mut">${units} unit(s)</span></div><div class="bd2">
       ${I.cart.map((l, n) => { const i = itemById(l.id); return `<div class="cl" style="grid-template-columns:auto 1fr auto auto"><div>${thumb(i)}</div><div style="min-width:0"><b>${esc(i.name)}</b><small class="mut">${esc(i.variant || "Default")} · ${fmt(i.qty)} avail</small></div><div class="qty"><button data-iq="${n}" data-d="-1">−</button><input type="number" min="1" value="${l.qty}" data-iqi="${n}"><button data-iq="${n}" data-d="1">+</button></div><button class="btn sm ico" data-irm="${n}">${ic("x")}</button></div>`; }).join("") || '<div class="empty" style="padding:18px">Tap a product to add it</div>'}
@@ -1086,7 +1104,7 @@ function vIssue() {
   });
   const keep = () => { I.type = $("#i_type").value; I.to = $("#i_to").value; I.reason = $("#i_reason").value; I.date = $("#i_date").value; I.note = $("#i_note").value; };
   $("#iq").oninput = e => { I.q = e.target.value; keep(); const p = e.target.selectionStart; vIssue(); const n = $("#iq"); n.focus(); n.setSelectionRange(p, p); };
-  $("#icat").onchange = e => { I.cat = e.target.value; keep(); vIssue(); };
+  $$("[data-icat]").forEach(b => b.onclick = () => { I.cat = b.dataset.icat; keep(); vIssue(); });
   $$("[data-ip]").forEach(x => x.onclick = () => { keep(); issPick(Number(x.dataset.ip)); });
   $$("[data-iq]").forEach(x => x.onclick = () => { keep(); const l = I.cart[Number(x.dataset.iq)], it = itemById(l.id), n = l.qty + Number(x.dataset.d); if (n < 1) I.cart.splice(Number(x.dataset.iq), 1); else if (n > it.qty) return toast("Only " + fmt(it.qty) + " in stock", true); else l.qty = n; vIssue(); });
   $$("[data-iqi]").forEach(x => x.onchange = () => { keep(); const l = I.cart[Number(x.dataset.iqi)], it = itemById(l.id); let n = Math.max(1, Math.round(num(x.value))); if (n > it.qty) { n = it.qty; toast("Only " + fmt(it.qty) + " in stock", true); } l.qty = n; vIssue(); });
@@ -1110,20 +1128,20 @@ S.posTab = "full"; S.bq = "";
 function stashPos() { const h = $("#posHost"); if (h && h.parentElement && h.parentElement.id !== "posStash") { h.hidden = true; $("#posStash").appendChild(h); } }
 function vPos() {
   stashPos();
-  const tabs = `<div class="tabs2"><button data-ptab="full" class="${S.posTab === "full" ? "on" : ""}">POS</button><button data-ptab="hist" class="${S.posTab === "hist" ? "on" : ""}">Customer returns</button></div>`;
-  if (S.posTab === "hist") return vPosHist(tabs);
-  $("#page").innerHTML = tabs + '<div id="posMount"></div>';
-  document.documentElement.style.setProperty("--barh", (($(".bar") || {}).offsetHeight || 66) + 64 + "px");
+  $("#page").innerHTML = '<div id="posMount"></div>';
+  setStk(); document.documentElement.style.setProperty("--barh", (($(".bar") || {}).offsetHeight || 66) + 64 + "px");
   const h = $("#posHost"); $("#posMount").appendChild(h); h.hidden = false;
   if (window.PosApp) PosApp.open();
 }
-function vPosHist(tabs) {
+function vPosHist() {
+  const tabs = histTabs("ret");
   const q = (S.bq || "").toLowerCase(), L = posBills().filter(o => !q || (billNo(o) + (o.customer_name || "") + (o.customer_phone || "") + (o.items || []).map(i => i.name).join(" ")).toLowerCase().includes(q));
   const tot = L.reduce((a, o) => a + num(o.subtotal), 0);
   $("#page").innerHTML = head("Customer returns", "Customer ne bill ka saaman wapas kiya? Bill chuno → Return dabao → items shelf stock mein wapas jud jaate hain aur bill ka amount (refund) kam ho jaata hai.") + banner() + tabs +
     `<div class="tools"><input type="search" id="bq" placeholder="Search bill no., customer, product…" value="${esc(S.bq || "")}"><span class="mut">${L.length} bills · ${inr(tot)}</span></div>
     <div class="tw" style="max-height:calc(100vh - 290px)"><table><thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th class="n">Total</th><th></th></tr></thead><tbody>${L.slice(0, 300).map(o => `<tr><td><b>${esc(billNo(o))}</b></td><td>${dt(billDate(o))}</td><td>${esc(o.customer_name || o.customerName || "Walk-in")}<br><small class="mut">${esc(o.customer_phone || o.customerPhone || "")}</small></td><td>${(o.items || []).map(i => esc(i.name) + " ×" + i.qty).join(", ") || '<span class="mut">fully returned</span>'}</td><td>${esc(String(o.payment_method || o.paymentMethod || "").toUpperCase())}</td><td class="n"><b>${inr(o.subtotal)}</b>${/Return:/.test(o.notes || "") ? '<br><small class="outc">returned</small>' : ""}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-ret="${o.id}" ${(o.items || []).length ? "" : "disabled"}>Return</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No POS bills yet</td></tr>'}</tbody></table></div>`;
-  $("#bq").oninput = e => { S.bq = e.target.value; const p = e.target.selectionStart; vPosHist(tabs); const n = $("#bq"); n.focus(); n.setSelectionRange(p, p); };
+  $$("[data-hist]").forEach(b => b.onclick = () => { S.hist = b.dataset.hist; S.mtype = ""; vMoves(); });
+  $("#bq").oninput = e => { S.bq = e.target.value; const p = e.target.selectionStart; vPosHist(); const n = $("#bq"); n.focus(); n.setSelectionRange(p, p); };
 }
 function returnModal(id) {
   const o = S.bills.find(x => String(x.id) === String(id)); if (!o) return; const items = o.items || [], rawSub = items.reduce((a, i) => a + num(i.qty) * num(i.price), 0), ratio = rawSub ? Math.min(1, num(o.subtotal) / rawSub) : 1;
