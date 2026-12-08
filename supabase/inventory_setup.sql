@@ -272,3 +272,39 @@ begin
 end $$;
 revoke all on function public.inv_create_product(jsonb) from public, anon;
 grant execute on function public.inv_create_product(jsonb) to authenticated;
+
+-- v5b: full product upload from Inventory (replaces the basic v5 version)
+create or replace function public.inv_create_product(p_patch jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare nid bigint; nm text; st text; cs jsonb; tot int;
+  arr_prof jsonb; arr_purp jsonb; arr_occ jsonb;
+begin
+  if auth.uid() is null then raise exception 'Please login'; end if;
+  nm := btrim(coalesce(p_patch->>'name',''));
+  if nm = '' then raise exception 'Product name is required'; end if;
+  st := case when coalesce((p_patch->>'bazarville')::boolean,false) then 'published' else 'draft' end;
+  cs := case when jsonb_typeof(p_patch->'color_stock') = 'object' then p_patch->'color_stock' else '{}'::jsonb end;
+  select coalesce(sum((value)::numeric),0)::int into tot from jsonb_each_text(cs) where value ~ '^[0-9]+(\.[0-9]+)?$';
+  arr_prof := coalesce(case when jsonb_typeof(p_patch->'professions')='array' then p_patch->'professions' end,'[]'::jsonb);
+  arr_purp := coalesce(case when jsonb_typeof(p_patch->'purposes')='array' then p_patch->'purposes' end,'[]'::jsonb);
+  arr_occ  := coalesce(case when jsonb_typeof(p_patch->'occasions')='array' then p_patch->'occasions' end,'[]'::jsonb);
+  insert into public.products(name, cat, brand, sku, status, pub_printx, moq, bulk, trending,
+      images, colors, sizes, tiers, print_options, professions, purposes, occasions, profession, purpose, occasion,
+      color_images, color_stock, stock, low_threshold, high_threshold, image_alt)
+  values (nm, coalesce(nullif(btrim(p_patch->>'cat'),''),'Uncategorised'), coalesce(p_patch->>'brand',''), nullif(btrim(p_patch->>'sku'),''), st,
+    coalesce((p_patch->>'printx')::boolean,false), greatest(coalesce(nullif(p_patch->>'moq','')::int,1),1), greatest(coalesce(nullif(p_patch->>'bulk','')::int,1),1),
+    coalesce((p_patch->>'trending')::boolean,false),
+    coalesce(case when jsonb_typeof(p_patch->'images')='array' then p_patch->'images' end,'[]'::jsonb),
+    coalesce(case when jsonb_typeof(p_patch->'colors')='array' then p_patch->'colors' end,'[]'::jsonb),
+    coalesce(case when jsonb_typeof(p_patch->'sizes')='array' then p_patch->'sizes' end,'[]'::jsonb),
+    coalesce(case when jsonb_typeof(p_patch->'tiers')='array' then p_patch->'tiers' end,'[]'::jsonb),
+    coalesce(case when jsonb_typeof(p_patch->'print_options')='array' then p_patch->'print_options' end,'[]'::jsonb),
+    arr_prof, arr_purp, arr_occ, coalesce(arr_prof->>0,''), coalesce(arr_purp->>0,''), coalesce(arr_occ->>0,''),
+    coalesce(case when jsonb_typeof(p_patch->'color_images')='object' then p_patch->'color_images' end,'{}'::jsonb),
+    cs, tot > 0,
+    nullif(p_patch->>'low_threshold','')::int, nullif(p_patch->>'high_threshold','')::int, nullif(p_patch->>'image_alt',''))
+  returning id into nid;
+  return nid;
+end $$;
+revoke all on function public.inv_create_product(jsonb) from public, anon;
+grant execute on function public.inv_create_product(jsonb) to authenticated;
