@@ -148,6 +148,8 @@ body.posonly .tabs2{display:none}
 .aprev{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.aprev img{height:70px;width:70px;object-fit:cover;border-radius:10px}
 .trow,.crow{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.trow input{width:110px}.crow input[type=color]{width:44px;height:40px;padding:2px;flex:none}.crow input[data-cn]{flex:1;min-width:140px}.crow input[type=file]{flex:1 1 180px;min-width:0}
 .stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.stg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}.stg input{width:100%}
+.kimg{position:relative;display:inline-block}.kimg img{height:70px;width:70px;object-fit:cover;border-radius:10px;display:block}.kimg button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#111;color:#fff;font-size:12px;cursor:pointer;line-height:1}
+.btn.dng{color:#b91c1c;border-color:#fecaca;background:#fff}
 
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
@@ -776,6 +778,10 @@ async function saveProduct(pid, patch) {
   const { error } = await sb().rpc("inv_update_product", { p_id: pid, p_patch: patch });
   if (error) throw new Error(missingFn(error) ? "Run supabase/inventory_setup.sql once (v4) to enable product editing" : error.message);
 }
+async function deleteProduct(pid) {
+  const { error } = await sb().rpc("inv_delete_product", { p_id: pid });
+  if (error) throw new Error(missingFn(error) ? "Run supabase/inventory_setup.sql once (v5c) to enable delete" : error.message);
+}
 async function createProduct(patch) {
   const { data, error } = await sb().rpc("inv_create_product", { p_patch: patch });
   if (error) throw new Error(missingFn(error) ? "Run supabase/inventory_setup.sql once (v5) to enable Add product" : error.message);
@@ -915,85 +921,77 @@ function pubSwitches(pfx, b, p) {
     <label class="swt"><input type="checkbox" id="${pfx}_pubb" ${b ? "checked" : ""}><span class="sl"></span><span><b>Publish on Bazarville website</b><small>OFF = saved in inventory only (draft on the website)</small></span></label>
     <label class="swt"><input type="checkbox" id="${pfx}_pubp" ${p ? "checked" : ""}><span class="sl"></span><span><b>Publish on PrintX website</b><small>OFF = not shown on PrintX</small></span></label></div>`;
 }
-function addModal() {
-  const A = { tiers: [{ min: 1, price: "" }], imgs: [], cols: [], stock: {} };
-  const inp = (k, l, ex = "") => `<div><label>${l}</label><input id="a_${k}" ${ex}></div>`;
-  const csv = id => ($("#" + id).value || "").split(/[,|]/).map(x => x.trim()).filter(Boolean);
-  modal("Add product", `<div class="fg">${inp("name", "Product name *")}${inp("sku", "SKU", 'placeholder="auto if empty"')}
-    <div><label>Category</label>${catSelect("a_cat", "")}</div>${inp("brand", "Brand")}${inp("moq", "MOQ (min order qty)", 'type="number" min="1" value="1"')}${inp("bulk", "Bulk order from (qty)", 'type="number" min="1" value="1"')}
-    <div class="full"><label>Price tiers — min qty → price per piece (₹)</label><div id="a_tiers"></div><button class="btn sm" type="button" id="a_tadd">+ Add tier</button></div>
-    <div class="full"><label>Photos (first one is the main photo)</label><input id="a_img" type="file" accept="image/*" multiple><div id="a_prev" class="aprev"></div></div>
-    <div class="full"><label>Colours (optional) — each can have its own photos</label><div id="a_cols"></div><button class="btn sm" type="button" id="a_cadd">+ Add colour</button></div>
-    ${inp("sizes", "Sizes (comma separated)", 'placeholder="S, M, L, XL"')}${inp("print", "Print options (comma separated)", 'placeholder="Screen print, Embroidery"')}
-    ${inp("prof", "Professions (comma separated)")}${inp("purp", "Purposes (comma separated)")}${inp("occ", "Occasions (comma separated)")}
-    <div class="full"><label>Opening stock</label><div id="a_stock"></div></div>
-    ${inp("low", "Low stock threshold", `type="number" min="0" placeholder="default ${LOW_DEFAULT}"`)}${inp("high", "Overstock threshold", `type="number" min="0" placeholder="default ${HIGH_DEFAULT}"`)}
-    <div class="full"><label>Description</label><textarea id="a_desc" rows="3"></textarea></div>
-    <div class="full"><label class="swt"><input type="checkbox" id="a_trend"><span class="sl"></span><span><b>Mark as Trending</b></span></label></div></div>
-    ${pubSwitches("a", false, false)}
-    <div class="hint">Both publish switches OFF = the product lives only in Inventory and POS.</div>`,
-    `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="a_go">Save product</button>`, true);
-  catBind("a_cat"); { const s = $("#a_cat"), o = document.createElement("option"); o.value = ""; o.textContent = "— Select category —"; s.insertBefore(o, s.firstChild); s.value = ""; }
-  const sizesNow = () => csv("a_sizes").filter(x => x.toLowerCase() !== "standard");
-  const stockKeys = () => { const sz = sizesNow(), out = []; if (!A.cols.length) return [["_total", "Total quantity"]]; A.cols.forEach(c => { if (sz.length > 1) sz.forEach(s => out.push([c.hex + "|" + s, (c.name || c.hex) + " / " + s])); else out.push([c.hex, c.name || c.hex]); }); return out; };
-  let lastSig = ""; const drawStock = () => { const sig = JSON.stringify(stockKeys()); if (sig === lastSig) return; lastSig = sig; $("#a_stock").innerHTML = `<div class="stg">${stockKeys().map(([k, l]) => `<label><span>${esc(l)}</span><input type="number" min="0" data-sk="${esc(k)}" value="${A.stock[k] != null ? A.stock[k] : ""}" placeholder="0"></label>`).join("")}</div>`; $$("#a_stock [data-sk]").forEach(i => i.oninput = () => { A.stock[i.dataset.sk] = i.value; }); };
-  const drawTiers = () => { $("#a_tiers").innerHTML = A.tiers.map((t, i) => `<div class="trow"><input type="number" min="1" data-tm="${i}" value="${t.min}" placeholder="Min qty"><span>→ ₹</span><input type="number" min="0" data-tp="${i}" value="${t.price}" placeholder="Price"><button class="btn sm" type="button" data-td="${i}">✕</button></div>`).join("");
-    $$("#a_tiers [data-tm]").forEach(e => e.oninput = () => A.tiers[e.dataset.tm].min = e.value); $$("#a_tiers [data-tp]").forEach(e => e.oninput = () => A.tiers[e.dataset.tp].price = e.value);
-    $$("#a_tiers [data-td]").forEach(e => e.onclick = () => { A.tiers.splice(e.dataset.td, 1); if (!A.tiers.length) A.tiers.push({ min: 1, price: "" }); drawTiers(); }); };
-  const drawCols = () => { $("#a_cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}"><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button></div>`).join("");
-    $$("#a_cols [data-ch]").forEach(e => e.onchange = () => { const old = A.cols[e.dataset.ch].hex; A.cols[e.dataset.ch].hex = e.value; Object.keys(A.stock).forEach(k => { if (k === old || k.startsWith(old + "|")) { A.stock[e.value + k.slice(old.length)] = A.stock[k]; delete A.stock[k]; } }); drawStock(); });
-    $$("#a_cols [data-cn]").forEach(e => e.oninput = () => { A.cols[e.dataset.cn].name = e.value; });
-    $$("#a_cols [data-cn]").forEach(e => e.onchange = drawStock);
-    $$("#a_cols [data-cf]").forEach(e => e.onchange = () => { A.cols[e.dataset.cf].files = [...e.files]; });
-    $$("#a_cols [data-cd]").forEach(e => e.onclick = () => { A.cols.splice(e.dataset.cd, 1); drawCols(); drawStock(); }); };
-  $("#a_tadd").onclick = () => { A.tiers.push({ min: "", price: "" }); drawTiers(); };
-  $("#a_cadd").onclick = () => { const pal = ["#111111", "#ffffff", "#1d4ed8", "#dc2626", "#16a34a", "#f59e0b"]; A.cols.push({ hex: pal[A.cols.length % pal.length], name: "", files: [] }); drawCols(); drawStock(); };
-  $("#a_sizes").onchange = drawStock;
-  $("#a_img").onchange = e => { A.imgs = [...e.target.files]; $("#a_prev").innerHTML = A.imgs.map(f => `<img src="${URL.createObjectURL(f)}">`).join(""); };
-  drawTiers(); drawStock();
-  $("#a_go").onclick = async () => {
-    const v = k => $("#a_" + k).value.trim(); if (!v("name")) return toast("Product name is required", true);
-    const lo = v("low"), hi = v("high"); if (lo !== "" && hi !== "" && num(lo) >= num(hi)) return toast("High threshold must be above low threshold", true);
-    const names = A.cols.map(c => (c.name || "").trim().toLowerCase()); if (A.cols.some(c => !c.name.trim())) return toast("Give every colour a name", true);
-    if (new Set(names).size !== names.length || new Set(A.cols.map(c => c.hex.toLowerCase())).size !== A.cols.length) return toast("Colours must be different", true);
-    const tiers = A.tiers.filter(t => num(t.min) > 0 && t.price !== "").map(t => ({ min: num(t.min), price: num(t.price) })).sort((a, b) => a.min - b.min);
-    const pubB = $("#a_pubb").checked, pubP = $("#a_pubp").checked, moq = Math.max(1, num(v("moq")) || 1);
-    $("#a_go").disabled = true;
-    try {
-      toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
-      const images = []; for (const f of A.imgs) images.push(await up(f));
-      const color_images = {}, cn = {}; for (const c of A.cols) { cn[c.hex] = c.name.trim(); const u = []; for (const f of c.files || []) u.push(await up(f)); if (u.length) color_images[c.hex] = u; }
-      if (Object.keys(cn).length) color_images._names = cn; if ($("#a_desc").value.trim()) color_images._desc = $("#a_desc").value.trim();
-      const cs = {}; stockKeys().forEach(([k]) => { const q = A.stock[k]; if (q !== "" && q != null) cs[k] = Math.max(0, Math.floor(num(q))); });
-      const sz = csv("a_sizes");
-      await createProduct({ name: v("name"), sku: v("sku"), cat: catVal("a_cat"), brand: v("brand"), moq, bulk: Math.max(1, num(v("bulk")) || 1), trending: $("#a_trend").checked,
-        tiers: tiers.length ? tiers : [{ min: moq, price: 0 }], images, colors: A.cols.map(c => c.hex), sizes: sz.length ? sz : ["Standard"], print_options: csv("a_print"),
-        professions: csv("a_prof"), purposes: csv("a_purp"), occasions: csv("a_occ"), color_images, color_stock: cs, low_threshold: lo, high_threshold: hi, image_alt: v("name"), bazarville: pubB, printx: pubP });
-      closeModal(); toast("Product added" + (pubB ? " · live on Bazarville" : " · inventory only")); await reload();
-    } catch (e) { toast(e.message, true); $("#a_go").disabled = false; }
-  };
-}
-function editModal(id) {
-  const g = groupById(id); if (!g) return; const p = g.p, mt = p.metaTitle ?? p.meta_title ?? "", md = p.metaDescription ?? p.meta_description ?? "";
-  const inp = (k, l, v, ex = "") => `<div><label>${l}</label><input id="e_${k}" value="${esc(v ?? "")}" ${ex}></div>`;
-  modal("Edit product — " + esc(g.name), `<div class="fg">${inp("name", "Product name", p.name)}${inp("sku", "Base SKU", p.sku || "", `placeholder="${esc(baseSku(p))}"`)}
-    <div><label>Category</label>${catSelect("e_cat", p.cat || "")}</div>${inp("brand", "Brand", p.brand)}
-    ${inp("low", "Low stock threshold (units)", p.low_threshold ?? "", `type="number" min="0" placeholder="default ${LOW_DEFAULT}"`)}${inp("high", "High stock (overstock) threshold", p.high_threshold ?? "", `type="number" min="0" placeholder="default ${HIGH_DEFAULT}"`)}
-    <div class="full"><label>Product description</label><textarea id="e_desc" rows="3">${esc(p.desc || "")}</textarea></div></div>
-    ${pubSwitches("e", p.status !== "draft", !!p.pub_printx)}
-    <h3 style="margin:18px 0 4px">SEO</h3><div class="hint" style="margin:0 0 10px">Existing values are shown — nothing is overwritten unless you change it.</div>
+function addModal() { prodForm(null); }
+function editModal(id) { const g = groupById(id); if (g) prodForm(g); }
+function prodForm(g) {
+  const EDIT = !!g, p = g ? g.p : {}, X = EDIT ? "e" : "a";
+  const A = { tiers: EDIT && (p.tiers || []).length ? p.tiers.map(t => ({ min: t.min, price: t.price })) : [{ min: 1, price: "" }], keep: EDIT ? (p.img || []).slice() : [], imgs: [], stock: {},
+    cols: EDIT ? (p.colors || []).map(h => ({ hex: h, name: cnameOf(p, h) === h ? "" : cnameOf(p, h), keep: ((p.colorImages || {})[h] || []).slice(), files: [], old: true })) : [] };
+  const I = k => X + "_" + k, $i = k => $("#" + I(k));
+  const inp = (k, l, v = "", ex = "") => `<div><label>${l}</label><input id="${I(k)}" value="${esc(v)}" ${ex}></div>`;
+  const csv = k => ($i(k).value || "").split(/[,|]/).map(x => x.trim()).filter(Boolean);
+  const lst = a => (a || []).join(", "), sz0 = EDIT ? (p.sizes || []).filter(x => x && x !== "Standard") : [];
+  const mt = p.metaTitle ?? p.meta_title ?? "", md = p.metaDescription ?? p.meta_description ?? "";
+  modal(EDIT ? "Edit product — " + esc(g.name) : "Add product", `<div class="fg">${inp("name", "Product name *", p.name)}${inp("sku", "SKU", p.sku || "", `placeholder="${EDIT ? esc(baseSku(p)) : "auto if empty"}"`)}
+    <div><label>Category</label>${catSelect(I("cat"), p.cat || "")}</div>${inp("brand", "Brand", p.brand)}${inp("moq", "MOQ (min order qty)", EDIT ? p.moq : 1, 'type="number" min="1"')}${inp("bulk", "Bulk order from (qty)", EDIT ? p.bulk : 1, 'type="number" min="1"')}
+    <div class="full"><label>Price tiers — min qty → price per piece (₹)</label><div id="${I("tiers")}"></div><button class="btn sm" type="button" id="${I("tadd")}">+ Add tier</button></div>
+    <div class="full"><label>Photos (first one is the main photo)</label><div id="${I("keep")}" class="aprev"></div><input id="${I("img")}" type="file" accept="image/*" multiple><div id="${I("prev")}" class="aprev"></div></div>
+    <div class="full"><label>Colours (optional) — each can have its own photos</label><div id="${I("cols")}"></div><button class="btn sm" type="button" id="${I("cadd")}">+ Add colour</button>${EDIT ? '<div class="hint" style="margin:6px 0 0">Removing a colour hides its stock from this module.</div>' : ""}</div>
+    ${inp("sizes", "Sizes (comma separated)", lst(sz0), 'placeholder="S, M, L, XL"')}${inp("print", "Print options (comma separated)", lst(p.printOptions), 'placeholder="Screen print, Embroidery"')}
+    ${inp("prof", "Professions (comma separated)", lst(p.professions))}${inp("purp", "Purposes (comma separated)", lst(p.purposes))}${inp("occ", "Occasions (comma separated)", lst(p.occasions))}
+    ${EDIT ? "" : `<div class="full"><label>Opening stock</label><div id="${I("stock")}"></div></div>`}
+    ${inp("low", "Low stock threshold", p.low_threshold ?? "", `type="number" min="0" placeholder="default ${LOW_DEFAULT}"`)}${inp("high", "Overstock threshold", p.high_threshold ?? "", `type="number" min="0" placeholder="default ${HIGH_DEFAULT}"`)}
+    <div class="full"><label>Description</label><textarea id="${I("desc")}" rows="3">${esc(p.desc || "")}</textarea></div>
+    <div class="full"><label class="swt"><input type="checkbox" id="${I("trend")}" ${p.trending ? "checked" : ""}><span class="sl"></span><span><b>Mark as Trending</b></span></label></div></div>
+    ${pubSwitches(X, EDIT ? p.status !== "draft" : false, EDIT ? !!p.pub_printx : false)}
+    ${EDIT ? `<h3 style="margin:18px 0 4px">SEO</h3><div class="hint" style="margin:0 0 10px">Existing values are shown — nothing is overwritten unless you change it.</div>
     <div class="fg">${inp("slug", "URL slug", p.slug || "")}${inp("kw", "Keywords (comma separated)", p.meta_keywords || "")}
     <div class="full"><label>Meta title <span class="mut" id="c_mt"></span></label><input id="e_mt" value="${esc(mt)}"></div><div class="full"><label>Meta description <span class="mut" id="c_md"></span></label><textarea id="e_md" rows="2">${esc(md)}</textarea></div>
-    <div class="full"><label>Image alt text</label><input id="e_alt" value="${esc(p.image_alt || "")}" placeholder="Describe the main product photo"></div></div>
-    <div class="hint">Changes sync to the website, POS and this module. Sizes, colours, photos and prices are edited in the website admin.</div>`,
-    `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="e_go">Save changes</button>`, true);
-  catBind("e_cat");
-  const cnt = () => { $("#c_mt").textContent = `${$("#e_mt").value.length}/60`; $("#c_md").textContent = `${$("#e_md").value.length}/160`; }; $("#e_mt").oninput = $("#e_md").oninput = cnt; cnt();
-  $("#e_go").onclick = async () => {
-    const v = k => $("#e_" + k).value.trim(), lo = v("low"), hi = v("high"); if (!v("name")) return toast("Name is required", true);
-    if (lo !== "" && hi !== "" && num(lo) >= num(hi)) return toast("High threshold must be above low threshold", true);
-    const patch = { name: v("name"), cat: catVal("e_cat"), brand: v("brand"), sku: v("sku"), low_threshold: lo, high_threshold: hi, desc: $("#e_desc").value, slug: v("slug"), meta_title: v("mt"), meta_description: v("md"), meta_keywords: v("kw"), image_alt: v("alt"), bazarville: $("#e_pubb").checked, printx: $("#e_pubp").checked };
-    $("#e_go").disabled = true; try { await saveProduct(g.id, patch); closeModal(); toast("Product saved"); await reload(); } catch (e) { toast(e.message, true); $("#e_go").disabled = false; }
+    <div class="full"><label>Image alt text</label><input id="e_alt" value="${esc(p.image_alt || "")}" placeholder="Describe the main product photo"></div></div>` : ""}
+    <div class="hint">${EDIT ? "Changes sync to the website, POS and this module. Stock quantities are changed with Receive / Issue / Stock Check." : "Both publish switches OFF = the product lives only in Inventory and POS."}</div>`,
+    `${EDIT ? `<button class="btn dng" id="e_del" style="margin-right:auto">Delete product</button>` : ""}<button class="btn" data-closem>Cancel</button><button class="btn pri" id="${I("go")}">${EDIT ? "Save changes" : "Save product"}</button>`, true);
+  catBind(I("cat")); if (!EDIT) { const s = $i("cat"), o = document.createElement("option"); o.value = ""; o.textContent = "— Select category —"; s.insertBefore(o, s.firstChild); s.value = ""; }
+  const sizesNow = () => csv("sizes").filter(x => x.toLowerCase() !== "standard");
+  const stockKeys = () => { const sz = sizesNow(), out = []; if (!A.cols.length) return [["_total", "Total quantity"]]; A.cols.forEach(c => { if (sz.length > 1) sz.forEach(s => out.push([c.hex + "|" + s, (c.name || c.hex) + " / " + s])); else out.push([c.hex, c.name || c.hex]); }); return out; };
+  let lastSig = ""; const drawStock = () => { if (EDIT) return; const sig = JSON.stringify(stockKeys()); if (sig === lastSig) return; lastSig = sig; $i("stock").innerHTML = `<div class="stg">${stockKeys().map(([k, l]) => `<label><span>${esc(l)}</span><input type="number" min="0" data-sk="${esc(k)}" value="${A.stock[k] != null ? A.stock[k] : ""}" placeholder="0"></label>`).join("")}</div>`; $$("#" + I("stock") + " [data-sk]").forEach(i => i.oninput = () => { A.stock[i.dataset.sk] = i.value; }); };
+  const drawTiers = () => { $i("tiers").innerHTML = A.tiers.map((t, i) => `<div class="trow"><input type="number" min="1" data-tm="${i}" value="${t.min}" placeholder="Min qty"><span>→ ₹</span><input type="number" min="0" data-tp="${i}" value="${t.price}" placeholder="Price"><button class="btn sm" type="button" data-td="${i}">✕</button></div>`).join("");
+    $$("#" + I("tiers") + " [data-tm]").forEach(e => e.oninput = () => A.tiers[e.dataset.tm].min = e.value); $$("#" + I("tiers") + " [data-tp]").forEach(e => e.oninput = () => A.tiers[e.dataset.tp].price = e.value);
+    $$("#" + I("tiers") + " [data-td]").forEach(e => e.onclick = () => { A.tiers.splice(e.dataset.td, 1); if (!A.tiers.length) A.tiers.push({ min: 1, price: "" }); drawTiers(); }); };
+  const thumbs = (urls, attr) => urls.map((u, i) => `<span class="kimg"><img src="${esc(u)}"><button type="button" ${attr}="${i}">✕</button></span>`).join("");
+  const drawKeep = () => { $i("keep").innerHTML = thumbs(A.keep, "data-kd"); $$("#" + I("keep") + " [data-kd]").forEach(e => e.onclick = () => { A.keep.splice(e.dataset.kd, 1); drawKeep(); }); };
+  const drawCols = () => { $i("cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}" ${c.old ? "disabled" : ""}><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button>${c.keep.length ? `<div class="aprev" style="width:100%">${c.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-ck="${i}:${k}">✕</button></span>`).join("")}</div>` : ""}</div>`).join("");
+    $$("#" + I("cols") + " [data-ch]").forEach(e => e.onchange = () => { const old = A.cols[e.dataset.ch].hex; A.cols[e.dataset.ch].hex = e.value; Object.keys(A.stock).forEach(k => { if (k === old || k.startsWith(old + "|")) { A.stock[e.value + k.slice(old.length)] = A.stock[k]; delete A.stock[k]; } }); drawStock(); });
+    $$("#" + I("cols") + " [data-cn]").forEach(e => { e.oninput = () => { A.cols[e.dataset.cn].name = e.value; }; e.onchange = drawStock; });
+    $$("#" + I("cols") + " [data-cf]").forEach(e => e.onchange = () => { A.cols[e.dataset.cf].files = [...e.files]; });
+    $$("#" + I("cols") + " [data-ck]").forEach(e => e.onclick = () => { const [i, k] = e.dataset.ck.split(":"); A.cols[i].keep.splice(k, 1); drawCols(); });
+    $$("#" + I("cols") + " [data-cd]").forEach(e => e.onclick = () => { A.cols.splice(e.dataset.cd, 1); drawCols(); drawStock(); }); };
+  $i("tadd").onclick = () => { A.tiers.push({ min: "", price: "" }); drawTiers(); };
+  $i("cadd").onclick = () => { const pal = ["#111111", "#ffffff", "#1d4ed8", "#dc2626", "#16a34a", "#f59e0b", "#7c3aed", "#0891b2"]; let h = pal.find(x => !A.cols.some(c => c.hex.toLowerCase() === x)) || "#888888"; A.cols.push({ hex: h, name: "", keep: [], files: [] }); drawCols(); drawStock(); };
+  $i("sizes").onchange = drawStock;
+  $i("img").onchange = e => { A.imgs = [...e.target.files]; $i("prev").innerHTML = A.imgs.map(f => `<img src="${URL.createObjectURL(f)}">`).join(""); };
+  drawTiers(); drawKeep(); drawCols(); drawStock();
+  if (EDIT) { const cnt = () => { $("#c_mt").textContent = `${$("#e_mt").value.length}/60`; $("#c_md").textContent = `${$("#e_md").value.length}/160`; }; $("#e_mt").oninput = $("#e_md").oninput = cnt; cnt();
+    $("#e_del").onclick = async () => { if (!confirm(`Delete "${g.name}" permanently?\n\nIt disappears from the website, POS and inventory. Past bills keep their text. This cannot be undone.`)) return; $("#e_del").disabled = true; try { await deleteProduct(g.id); closeModal(); closeDrawer && closeDrawer(); toast("Product deleted"); await reload(); } catch (e) { toast(e.message, true); $("#e_del").disabled = false; } }; }
+  $i("go").onclick = async () => {
+    const v = k => $i(k).value.trim(); if (!v("name")) return toast("Product name is required", true);
+    const lo = v("low"), hi = v("high"); if (lo !== "" && hi !== "" && num(lo) >= num(hi)) return toast("High threshold must be above low threshold", true);
+    if (A.cols.some(c => !c.name.trim())) return toast("Give every colour a name", true);
+    const names = A.cols.map(c => c.name.trim().toLowerCase()); if (new Set(names).size !== names.length || new Set(A.cols.map(c => c.hex.toLowerCase())).size !== A.cols.length) return toast("Colours must be different", true);
+    const moq = Math.max(1, num(v("moq")) || 1), tiers = A.tiers.filter(t => num(t.min) > 0 && t.price !== "").map(t => ({ min: num(t.min), price: num(t.price) })).sort((a, b) => a.min - b.min);
+    const pubB = $i("pubb").checked, pubP = $i("pubp").checked; $i("go").disabled = true;
+    try {
+      if (A.imgs.length || A.cols.some(c => c.files.length)) toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
+      const images = A.keep.slice(); for (const f of A.imgs) images.push(await up(f));
+      const map = {}, cn = {}; for (const c of A.cols) { cn[c.hex] = c.name.trim(); const u = c.keep.slice(); for (const f of c.files) u.push(await up(f)); if (u.length) map[c.hex] = u; }
+      const sz = csv("sizes"), common = { name: v("name"), sku: v("sku"), cat: catVal(I("cat")), brand: v("brand"), moq, bulk: Math.max(1, num(v("bulk")) || 1), trending: $i("trend").checked,
+        tiers: tiers.length ? tiers : [{ min: moq, price: 0 }], images, colors: A.cols.map(c => c.hex), sizes: sz.length ? sz : ["Standard"], print_options: csv("print"),
+        professions: csv("prof"), purposes: csv("purp"), occasions: csv("occ"), low_threshold: lo, high_threshold: hi, bazarville: pubB, printx: pubP };
+      if (EDIT) { await saveProduct(g.id, { ...common, desc: $i("desc").value, color_map: map, color_names: cn, slug: v("slug"), meta_title: v("mt"), meta_description: v("md"), meta_keywords: v("kw"), image_alt: v("alt") }); closeModal(); toast("Product saved"); }
+      else { const color_images = { ...map }; if (Object.keys(cn).length) color_images._names = cn; if ($i("desc").value.trim()) color_images._desc = $i("desc").value.trim();
+        const cs = {}; stockKeys().forEach(([k]) => { const q = A.stock[k]; if (q !== "" && q != null) cs[k] = Math.max(0, Math.floor(num(q))); });
+        await createProduct({ ...common, color_images, color_stock: cs, image_alt: v("name") }); closeModal(); toast("Product added" + (pubB ? " · live on Bazarville" : " · inventory only")); }
+      await reload();
+    } catch (e) { toast(e.message, true); $i("go").disabled = false; }
   };
 }
 

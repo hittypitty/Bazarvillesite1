@@ -308,3 +308,62 @@ begin
 end $$;
 revoke all on function public.inv_create_product(jsonb) from public, anon;
 grant execute on function public.inv_create_product(jsonb) to authenticated;
+
+-- v5c: full product edit + delete
+-- ---------- product master: thresholds, SKU, category, SEO (whitelisted fields only) ----------
+create or replace function public.inv_update_product(p_id bigint, p_patch jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare ci jsonb;
+begin
+  if auth.uid() is null then raise exception 'Please login'; end if;
+  perform 1 from public.products where id = p_id for update;
+  if not found then raise exception 'Product not found'; end if;
+  if p_patch ? 'name' and btrim(p_patch->>'name') <> '' then update public.products set name = btrim(p_patch->>'name') where id = p_id; end if;
+  if p_patch ? 'cat' then update public.products set cat = nullif(btrim(p_patch->>'cat'),'') where id = p_id; end if;
+  if p_patch ? 'brand' then update public.products set brand = p_patch->>'brand' where id = p_id; end if;
+  if p_patch ? 'sku' then update public.products set sku = nullif(btrim(p_patch->>'sku'),'') where id = p_id; end if;
+  if p_patch ? 'low_threshold' then update public.products set low_threshold = nullif(p_patch->>'low_threshold','')::int where id = p_id; end if;
+  if p_patch ? 'high_threshold' then update public.products set high_threshold = nullif(p_patch->>'high_threshold','')::int where id = p_id; end if;
+  if p_patch ? 'slug' then update public.products set slug = nullif(btrim(p_patch->>'slug'),'') where id = p_id; end if;
+  if p_patch ? 'meta_title' then update public.products set meta_title = p_patch->>'meta_title' where id = p_id; end if;
+  if p_patch ? 'meta_description' then update public.products set meta_description = p_patch->>'meta_description' where id = p_id; end if;
+  if p_patch ? 'meta_keywords' then update public.products set meta_keywords = p_patch->>'meta_keywords' where id = p_id; end if;
+  if p_patch ? 'image_alt' then update public.products set image_alt = p_patch->>'image_alt' where id = p_id; end if;
+  if p_patch ? 'bazarville' then update public.products set status = case when (p_patch->>'bazarville')::boolean then 'published' else 'draft' end where id = p_id; end if;
+  if p_patch ? 'printx' then update public.products set pub_printx = (p_patch->>'printx')::boolean where id = p_id; end if;
+  if p_patch ? 'moq' then update public.products set moq = greatest(coalesce(nullif(p_patch->>'moq','')::int,1),1) where id = p_id; end if;
+  if p_patch ? 'bulk' then update public.products set bulk = greatest(coalesce(nullif(p_patch->>'bulk','')::int,1),1) where id = p_id; end if;
+  if p_patch ? 'trending' then update public.products set trending = coalesce((p_patch->>'trending')::boolean,false) where id = p_id; end if;
+  if jsonb_typeof(p_patch->'tiers') = 'array' then update public.products set tiers = p_patch->'tiers' where id = p_id; end if;
+  if jsonb_typeof(p_patch->'images') = 'array' then update public.products set images = p_patch->'images' where id = p_id; end if;
+  if jsonb_typeof(p_patch->'colors') = 'array' then update public.products set colors = p_patch->'colors' where id = p_id; end if;
+  if jsonb_typeof(p_patch->'sizes') = 'array' then update public.products set sizes = p_patch->'sizes' where id = p_id; end if;
+  if jsonb_typeof(p_patch->'print_options') = 'array' then update public.products set print_options = p_patch->'print_options' where id = p_id; end if;
+  if jsonb_typeof(p_patch->'professions') = 'array' then update public.products set professions = p_patch->'professions', profession = coalesce(p_patch->'professions'->>0,'') where id = p_id; end if;
+  if jsonb_typeof(p_patch->'purposes') = 'array' then update public.products set purposes = p_patch->'purposes', purpose = coalesce(p_patch->'purposes'->>0,'') where id = p_id; end if;
+  if jsonb_typeof(p_patch->'occasions') = 'array' then update public.products set occasions = p_patch->'occasions', occasion = coalesce(p_patch->'occasions'->>0,'') where id = p_id; end if;
+  if jsonb_typeof(p_patch->'color_map') = 'object' then
+    select coalesce(color_images,'{}'::jsonb) into ci from public.products where id = p_id;
+    select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) into ci from jsonb_each(ci) where left(key,1) = '_';
+    ci := ci || (p_patch->'color_map');
+    if jsonb_typeof(p_patch->'color_names') = 'object' and p_patch->'color_names' <> '{}'::jsonb then ci := jsonb_set(ci, '{_names}', p_patch->'color_names', true); else ci := ci - '_names'; end if;
+    update public.products set color_images = ci where id = p_id;
+  end if;
+  if p_patch ? 'desc' then
+    select coalesce(color_images,'{}'::jsonb) into ci from public.products where id = p_id;
+    update public.products set color_images = jsonb_set(ci, '{_desc}', to_jsonb(coalesce(p_patch->>'desc','')), true) where id = p_id;
+  end if;
+end $$;
+revoke all on function public.inv_update_product(bigint,jsonb) from public, anon;
+grant execute on function public.inv_update_product(bigint,jsonb) to authenticated;
+
+create or replace function public.inv_delete_product(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Please login'; end if;
+  if not public.has_perm('products') then raise exception 'You do not have permission to delete products'; end if;
+  delete from public.products where id = p_id;
+  if not found then raise exception 'Product not found'; end if;
+end $$;
+revoke all on function public.inv_delete_product(bigint) from public, anon;
+grant execute on function public.inv_delete_product(bigint) to authenticated;
