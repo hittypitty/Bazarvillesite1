@@ -151,6 +151,8 @@ body.posonly .tabs2{display:none}
 .kimg{position:relative;display:inline-block}.kimg img{height:70px;width:70px;object-fit:cover;border-radius:10px;display:block}.kimg button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#111;color:#fff;font-size:12px;cursor:pointer;line-height:1}
 .btn.dng{color:#b91c1c;border-color:#fecaca;background:#fff}
 tr.gh td{background:#f4f6f1}.chk tr.gh .btn{margin-top:4px}
+.lrow{display:flex;gap:8px;margin-top:8px}.lrow input{flex:1;min-width:0}
+tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background:#fbfcf9}tr.vrow2 .vn{padding-left:44px}
 
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
@@ -922,6 +924,15 @@ function pubSwitches(pfx, b, p) {
     <label class="swt"><input type="checkbox" id="${pfx}_pubb" ${b ? "checked" : ""}><span class="sl"></span><span><b>Publish on Bazarville website</b><small>OFF = saved in inventory only (draft on the website)</small></span></label>
     <label class="swt"><input type="checkbox" id="${pfx}_pubp" ${p ? "checked" : ""}><span class="sl"></span><span><b>Publish on PrintX website</b><small>OFF = not shown on PrintX</small></span></label></div>`;
 }
+const imgLoads = u => new Promise(r => { const m = new Image(); let d = false; m.onload = () => { if (!d) { d = true; r(true); } }; m.onerror = () => { if (!d) { d = true; r(false); } }; m.src = u; setTimeout(() => { if (!d) { d = true; r(false); } }, 9000); });
+async function resolveImgLink(raw, btn) {
+  let url = (raw || "").trim(); if (!/^https?:\/\//i.test(url)) { toast("Paste a full link starting with https://", true); return null; }
+  const dl1 = u => /[?&]dl=1(&|$)/.test(u) ? u : /[?&]dl=0(&|$)/.test(u) ? u.replace(/dl=0/, "dl=1") : u + (u.includes("?") ? "&" : "?") + "dl=1";
+  const cands = /dropbox\.com/i.test(url) ? [dl1(url.replace(/^https?:\/\/(www\.)?dropbox\.com/i, "https://dl.dropboxusercontent.com")), dl1(url)] : [url];
+  const old = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+  try { for (const c of cands) if (await imgLoads(c)) return c; toast("That link does not open as an image. For Dropbox use the share link of the photo itself (not a folder).", true); return null; }
+  finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+}
 function addModal() { prodForm(null); }
 function editModal(id) { const g = groupById(id); if (g) prodForm(g); }
 function prodForm(g) {
@@ -936,7 +947,8 @@ function prodForm(g) {
   modal(EDIT ? "Edit product — " + esc(g.name) : "Add product", `<div class="fg">${inp("name", "Product name *", p.name)}${inp("sku", "SKU", p.sku || "", `placeholder="${EDIT ? esc(baseSku(p)) : "auto if empty"}"`)}
     <div><label>Category</label>${catSelect(I("cat"), p.cat || "")}</div>${inp("brand", "Brand", p.brand)}${inp("moq", "MOQ (min order qty)", EDIT ? p.moq : 1, 'type="number" min="1"')}${inp("bulk", "Bulk order from (qty)", EDIT ? p.bulk : 1, 'type="number" min="1"')}
     <div class="full"><label>Price tiers — min qty → price per piece (₹)</label><div id="${I("tiers")}"></div><button class="btn sm" type="button" id="${I("tadd")}">+ Add tier</button></div>
-    <div class="full"><label>Photos (first one is the main photo)</label><div id="${I("keep")}" class="aprev"></div><input id="${I("img")}" type="file" accept="image/*" multiple><div id="${I("prev")}" class="aprev"></div></div>
+    <div class="full"><label>Photos (first one is the main photo)</label><div id="${I("keep")}" class="aprev"></div><input id="${I("img")}" type="file" accept="image/*" multiple><div id="${I("prev")}" class="aprev"></div>
+      <div class="lrow"><input id="${I("lnk")}" type="url" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" id="${I("ladd")}">Add link</button></div></div>
     <div class="full"><label>Colours (optional) — each can have its own photos</label><div id="${I("cols")}"></div><button class="btn sm" type="button" id="${I("cadd")}">+ Add colour</button>${EDIT ? '<div class="hint" style="margin:6px 0 0">Removing a colour hides its stock from this module.</div>' : ""}</div>
     ${inp("sizes", "Sizes (comma separated)", lst(sz0), 'placeholder="S, M, L, XL"')}${inp("print", "Print options (comma separated)", lst(p.printOptions), 'placeholder="Screen print, Embroidery"')}
     ${inp("prof", "Professions (comma separated)", lst(p.professions))}${inp("purp", "Purposes (comma separated)", lst(p.purposes))}${inp("occ", "Occasions (comma separated)", lst(p.occasions))}
@@ -960,15 +972,17 @@ function prodForm(g) {
     $$("#" + I("tiers") + " [data-td]").forEach(e => e.onclick = () => { A.tiers.splice(e.dataset.td, 1); if (!A.tiers.length) A.tiers.push({ min: 1, price: "" }); drawTiers(); }); };
   const thumbs = (urls, attr) => urls.map((u, i) => `<span class="kimg"><img src="${esc(u)}"><button type="button" ${attr}="${i}">✕</button></span>`).join("");
   const drawKeep = () => { $i("keep").innerHTML = thumbs(A.keep, "data-kd"); $$("#" + I("keep") + " [data-kd]").forEach(e => e.onclick = () => { A.keep.splice(e.dataset.kd, 1); drawKeep(); }); };
-  const drawCols = () => { $i("cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}" ${c.old ? "disabled" : ""}><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button>${c.keep.length ? `<div class="aprev" style="width:100%">${c.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-ck="${i}:${k}">✕</button></span>`).join("")}</div>` : ""}</div>`).join("");
+  const drawCols = () => { $i("cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}" ${c.old ? "disabled" : ""}><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button><div class="lrow" style="width:100%"><input type="url" data-cl="${i}" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" data-cla="${i}">Add link</button></div>${c.keep.length ? `<div class="aprev" style="width:100%">${c.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-ck="${i}:${k}">✕</button></span>`).join("")}</div>` : ""}</div>`).join("");
     $$("#" + I("cols") + " [data-ch]").forEach(e => e.onchange = () => { const old = A.cols[e.dataset.ch].hex; A.cols[e.dataset.ch].hex = e.value; Object.keys(A.stock).forEach(k => { if (k === old || k.startsWith(old + "|")) { A.stock[e.value + k.slice(old.length)] = A.stock[k]; delete A.stock[k]; } }); drawStock(); });
     $$("#" + I("cols") + " [data-cn]").forEach(e => { e.oninput = () => { A.cols[e.dataset.cn].name = e.value; }; e.onchange = drawStock; });
     $$("#" + I("cols") + " [data-cf]").forEach(e => e.onchange = () => { A.cols[e.dataset.cf].files = [...e.files]; });
+    $$("#" + I("cols") + " [data-cla]").forEach(e => e.onclick = async () => { const i = e.dataset.cla, inp = $(`#${I("cols")} [data-cl="${i}"]`); const u = await resolveImgLink(inp.value, e); if (u) { A.cols[i].keep.push(u); drawCols(); } });
     $$("#" + I("cols") + " [data-ck]").forEach(e => e.onclick = () => { const [i, k] = e.dataset.ck.split(":"); A.cols[i].keep.splice(k, 1); drawCols(); });
     $$("#" + I("cols") + " [data-cd]").forEach(e => e.onclick = () => { A.cols.splice(e.dataset.cd, 1); drawCols(); drawStock(); }); };
   $i("tadd").onclick = () => { A.tiers.push({ min: "", price: "" }); drawTiers(); };
   $i("cadd").onclick = () => { const pal = ["#111111", "#ffffff", "#1d4ed8", "#dc2626", "#16a34a", "#f59e0b", "#7c3aed", "#0891b2"]; let h = pal.find(x => !A.cols.some(c => c.hex.toLowerCase() === x)) || "#888888"; A.cols.push({ hex: h, name: "", keep: [], files: [] }); drawCols(); drawStock(); };
   $i("sizes").onchange = drawStock;
+  $i("ladd").onclick = async e => { const u = await resolveImgLink($i("lnk").value, e.target); if (u) { A.keep.push(u); $i("lnk").value = ""; drawKeep(); } };
   $i("img").onchange = e => { A.imgs = [...e.target.files]; $i("prev").innerHTML = A.imgs.map(f => `<img src="${URL.createObjectURL(f)}">`).join(""); };
   drawTiers(); drawKeep(); drawCols(); drawStock();
   if (EDIT) { const cnt = () => { $("#c_mt").textContent = `${$("#e_mt").value.length}/60`; $("#c_md").textContent = `${$("#e_md").value.length}/160`; }; $("#e_mt").oninput = $("#e_md").oninput = cnt; cnt();
@@ -1114,15 +1128,23 @@ function vendorHistory(id) {
 /* ---------- Stock Check (was Stock take) ---------- */
 function lastCheck(i) { return S.log.find(m => m.type === "ADJUST" && m.product_id === i.pid && m.item_key === i.key); }
 S.topen = S.topen || new Set();
-function takeRow(i, sub) { const lc = lastCheck(i); return `<tr class="${sub ? "vrow" : ""}"><td><div class="itc">${sub ? "" : thumb(i)}<div class="${sub ? "vn" : ""}">${sub ? `<b>${esc(i.variant || "—")}</b><small>${esc(i.sku)}</small>` : `<b>${esc(i.name)}</b><small>${esc(i.variant || "—")} · ${esc(i.sku)}</small>`}</div></div></td><td class="n">${i.qty == null ? "—" : fmt(i.qty)}</td><td class="n"><input type="number" min="0" step="1" data-tk="${i.id}" value="${S.take[i.id] ?? ""}" style="width:84px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px"></td><td class="n" data-td="${i.id}"></td><td class="n" data-tm="${i.id}"></td><td class="n" data-te="${i.id}"></td><td class="n" data-ta="${i.id}"></td><td>${lc ? dOnly(lc.created_at) : "—"}</td><td data-ts="${i.id}">${lc ? '<span class="pill s-ok">Verified</span>' : '<span class="pill s-na">Not checked</span>'}</td></tr>`; }
+function takeRow(i, sub, label) { const lc = lastCheck(i); return `<tr class="${sub ? "vrow" : ""} ${sub === 2 ? "vrow2" : ""}"><td><div class="itc">${sub ? "" : thumb(i)}<div class="${sub ? "vn" : ""}">${sub ? `<b>${esc(label || i.variant || "—")}</b><small>${esc(i.sku)}</small>` : `<b>${esc(i.name)}</b><small>${esc(i.variant || "—")} · ${esc(i.sku)}</small>`}</div></div></td><td class="n">${i.qty == null ? "—" : fmt(i.qty)}</td><td class="n"><input type="number" min="0" step="1" data-tk="${i.id}" value="${S.take[i.id] ?? ""}" style="width:84px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px"></td><td class="n" data-td="${i.id}"></td><td class="n" data-tm="${i.id}"></td><td class="n" data-te="${i.id}"></td><td class="n" data-ta="${i.id}"></td><td>${lc ? dOnly(lc.created_at) : "—"}</td><td data-ts="${i.id}">${lc ? '<span class="pill s-ok">Verified</span>' : '<span class="pill s-na">Not checked</span>'}</td></tr>`; }
+function takeSum(its) { const done = its.filter(i => S.take[i.id] !== undefined && S.take[i.id] !== "").length, ver = its.filter(i => lastCheck(i)).length; return { tot: its.reduce((a, i) => a + (i.qty || 0), 0), done, ver }; }
 function takeRows(G) {
   const q = (S.tq || "").toLowerCase(); let out = "";
   for (const g of G) {
     const its = g.items.filter(i => !q || (iname(i) + i.sku).toLowerCase().includes(q)); if (!its.length) continue;
     if (its.length === 1 && !its[0].variant) { out += takeRow(its[0], false); continue; }
-    const open = S.topen.has(g.id) || !!q, tot = its.reduce((a, i) => a + (i.qty || 0), 0), done = its.filter(i => S.take[i.id] !== undefined && S.take[i.id] !== "").length, ver = its.filter(i => lastCheck(i)).length;
-    out += `<tr class="gh"><td><div class="itc">${thumb(its[0])}<div><b>${esc(g.name)}</b><small><button class="btn sm" data-ttog="${g.id}">${open ? "▾" : "▸"} ${its.length} variant${its.length > 1 ? "s" : ""}</button></small></div></div></td><td class="n"><b>${fmt(tot)}</b></td><td class="n mut">${done ? done + " of " + its.length + " counted" : ""}</td><td></td><td></td><td></td><td></td><td></td><td><span class="pill ${ver === its.length ? "s-ok" : "s-na"}">${ver} / ${its.length} verified</span></td></tr>`;
-    if (open) out += its.map(i => takeRow(i, true)).join("");
+    const gk = String(g.id), open = S.topen.has(gk) || !!q, T = takeSum(its);
+    out += `<tr class="gh"><td><div class="itc">${thumb(its[0])}<div><b>${esc(g.name)}</b><small><button class="btn sm" data-ttog="${gk}">${open ? "▾" : "▸"} ${its.length} variant${its.length > 1 ? "s" : ""}</button></small></div></div></td><td class="n"><b>${fmt(T.tot)}</b></td><td class="n mut">${T.done ? T.done + " of " + its.length + " counted" : ""}</td><td></td><td></td><td></td><td></td><td></td><td><span class="pill ${T.ver === its.length ? "s-ok" : "s-na"}">${T.ver} / ${its.length} verified</span></td></tr>`;
+    if (!open) continue;
+    const cols = []; its.forEach(i => { const k = i.color || ""; let c = cols.find(x => x.k === k); if (!c) cols.push(c = { k, items: [] }); c.items.push(i); });
+    for (const c of cols) {
+      if (c.items.length === 1) { out += takeRow(c.items[0], 1); continue; }
+      const ck = gk + ":" + c.k, copen = S.topen.has(ck) || !!q, C = takeSum(c.items), nm = c.items[0].variant.split(" / ")[0] || "—";
+      out += `<tr class="gh2"><td class="vn"><b>${esc(nm)}</b><small><button class="btn sm" data-ttog="${esc(ck)}">${copen ? "▾" : "▸"} ${c.items.length} sizes</button></small></td><td class="n"><b>${fmt(C.tot)}</b></td><td class="n mut">${C.done ? C.done + " of " + c.items.length + " counted" : ""}</td><td></td><td></td><td></td><td></td><td></td><td><span class="pill ${C.ver === c.items.length ? "s-ok" : "s-na"}">${C.ver} / ${c.items.length}</span></td></tr>`;
+      if (copen) out += c.items.map(i => takeRow(i, 2, i.size || i.variant)).join("");
+    }
   }
   return out;
 }
@@ -1135,8 +1157,8 @@ function vTake() {
     <div class="card" style="margin-top:16px"><div class="hd">Adjustment history</div><div class="tw" style="border:0;box-shadow:none;max-height:340px"><table><thead><tr><th>When</th><th>Product</th><th class="n">Before</th><th class="n">Counted</th><th class="n">Adjustment</th><th>Reason</th><th>By</th></tr></thead><tbody>${adj.map(m => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.item_name)}</td><td class="n">${fmt(num(m.balance_after) - num(m.delta))}</td><td class="n">${fmt(m.balance_after)}</td><td class="n ${num(m.delta) >= 0 ? "in" : "outc"}">${num(m.delta) >= 0 ? "+" : ""}${fmt(m.delta)}</td><td>${esc(m.reason || "")}${m.note ? " · " + esc(m.note) : ""}</td><td>${esc(m.by_user || "")}</td></tr>`).join("") || '<tr><td colspan="7" class="empty">No adjustments yet</td></tr>'}</tbody></table></div></div>`;
   const diff = id => { const i = itemById(id), v = S.take[id]; const set = (k, h) => { const c = $(`[data-${k}="${id}"]`); if (c) c.innerHTML = h; }; if (!i) return; if (v === undefined || v === "") { ["td", "tm", "te", "ta"].forEach(k => set(k, "")); return; } const d = num(v) - (i.qty || 0); set("td", `<b class="${d >= 0 ? "in" : "outc"}">${d >= 0 ? "+" : ""}${fmt(d)}</b>`); set("tm", d < 0 ? `<b class="outc">${fmt(-d)}</b>` : ""); set("te", d > 0 ? `<b class="in">${fmt(d)}</b>` : ""); set("ta", d ? `${d > 0 ? "+" : ""}${fmt(d)}` : "—"); set("ts", d ? '<span class="pill s-low">Mismatch</span>' : '<span class="pill s-ok">Matches</span>'); };
   $$("[data-tk]").forEach(x => { diff(x.dataset.tk); x.oninput = e => { S.take[x.dataset.tk] = e.target.value; diff(x.dataset.tk); }; });
-  $$("[data-ttog]").forEach(b => b.onclick = () => { const id = Number(b.dataset.ttog); S.topen.has(id) ? S.topen.delete(id) : S.topen.add(id); keepScroll(vTake); });
-  $("#tExp").onclick = () => { if (S.topen.size) S.topen.clear(); else G.forEach(g => S.topen.add(g.id)); keepScroll(vTake); };
+  $$("[data-ttog]").forEach(b => b.onclick = () => { const id = b.dataset.ttog; S.topen.has(id) ? S.topen.delete(id) : S.topen.add(id); keepScroll(vTake); });
+  $("#tExp").onclick = () => { if (S.topen.size) S.topen.clear(); else G.forEach(g => { S.topen.add(String(g.id)); g.items.forEach(i => S.topen.add(g.id + ":" + (i.color || ""))); }); keepScroll(vTake); };
   $("#tc").onchange = e => { S.cat = e.target.value; vTake(); }; $("#tq").oninput = e => { S.tq = e.target.value; const p = e.target.selectionStart; vTake(); const n = $("#tq"); n.focus(); n.setSelectionRange(p, p); };
   $("#tkPost").onclick = () => { const rows = Object.entries(S.take).filter(([id, v]) => v !== "" && itemById(id) && (itemById(id).qty == null || num(v) !== itemById(id).qty)); if (!rows.length) return toast("Nothing to post — counts match the system", true);
     modal("Post adjustments?", `<p style="margin-top:0">${rows.length} variant(s) will be corrected to the counted quantity. This changes live website + POS stock and is saved in history.</p>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="tkOk">Post ${rows.length}</button>`);
