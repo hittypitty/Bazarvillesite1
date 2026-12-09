@@ -367,3 +367,24 @@ begin
 end $$;
 revoke all on function public.inv_delete_product(bigint) from public, anon;
 grant execute on function public.inv_delete_product(bigint) to authenticated;
+
+-- v6: per-variant low/high thresholds
+alter table public.products add column if not exists variant_thresholds jsonb not null default '{}'::jsonb;
+create or replace function public.inv_set_variant_thresholds(p_id bigint, p_map jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare cur jsonb; k text; v jsonb; e jsonb;
+begin
+  if auth.uid() is null then raise exception 'Please login'; end if;
+  if jsonb_typeof(p_map) <> 'object' then raise exception 'Invalid thresholds'; end if;
+  select coalesce(variant_thresholds,'{}'::jsonb) into cur from public.products where id = p_id for update;
+  if not found then raise exception 'Product not found'; end if;
+  for k, v in select key, value from jsonb_each(p_map) loop
+    e := coalesce(cur->k,'{}'::jsonb);
+    if v ? 'low' then e := case when jsonb_typeof(v->'low')='null' or coalesce(v->>'low','')='' then e - 'low' else jsonb_set(e,'{low}',to_jsonb((v->>'low')::int)) end; end if;
+    if v ? 'high' then e := case when jsonb_typeof(v->'high')='null' or coalesce(v->>'high','')='' then e - 'high' else jsonb_set(e,'{high}',to_jsonb((v->>'high')::int)) end; end if;
+    cur := case when e = '{}'::jsonb then cur - k else jsonb_set(cur, array[k], e) end;
+  end loop;
+  update public.products set variant_thresholds = cur where id = p_id;
+end $$;
+revoke all on function public.inv_set_variant_thresholds(bigint,jsonb) from public, anon;
+grant execute on function public.inv_set_variant_thresholds(bigint,jsonb) to authenticated;
