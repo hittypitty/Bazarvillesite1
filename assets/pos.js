@@ -598,7 +598,36 @@ document.addEventListener("keydown", e => {
 });
 window.addEventListener("beforeunload", e => { if(cart.length){ e.preventDefault(); e.returnValue = ""; } });
 
-window.PosApp = { open: async () => {
+/* Live refresh: pull latest products (stock/price/new items) without touching the cart. */
+let __refBusy = false;
+async function refreshProducts(manual){
+  if(__refBusy || !window.__posStarted) return;
+  __refBusy = true;
+  const b = $("#btnRefresh"); if(b) b.classList.add("spin");
+  try{
+    const fresh = await BazDS.getProducts();
+    if(fresh && fresh.length){ PRODUCTS = fresh; renderCats(); renderGrid(); if(typeof totals==="function") totals(); if(manual) toast("✓ POS update ho gaya","ok"); }
+    else if(manual) toast("Products load nahi hue","err");
+  }catch(e){ console.error(e); if(manual) toast("Refresh fail — internet check karo","err"); }
+  finally{ __refBusy = false; if(b) b.classList.remove("spin"); }
+}
+(function(){
+  const acts = document.querySelector(".px-top-actions");
+  if(acts && !$("#btnRefresh")){
+    const b = document.createElement("button");
+    b.className = "px-btn px-btn-ghost"; b.id = "btnRefresh"; b.title = "Refresh stock & products";
+    b.innerHTML = '🔄<span class="px-lbl"> Refresh</span>';
+    b.addEventListener("click", () => refreshProducts(true));
+    acts.insertBefore(b, acts.firstChild);
+  }
+  const visible = () => { const el = $("#grid"); return !document.hidden && el && el.offsetParent !== null; };
+  const idle = () => $$(".px-modal").every(m=>m.hidden);
+  setInterval(() => { if(visible() && idle()) refreshProducts(false); }, 20000);
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && visible()) refreshProducts(false); });
+  window.addEventListener("focus", () => { if(visible()) refreshProducts(false); });
+})();
+
+window.PosApp = { refresh: refreshProducts, open: async () => {
   if(!window.__posStarted){ window.__posStarted = true; setPaper(); const a = await BazDS.getCurrentAdmin().catch(()=>null); await start(a || {email:"", role:"counter", fullName:"Counter"}); return; }
   try{ PRODUCTS = await BazDS.getProducts(); }catch(e){ console.error(e); }
   renderCats(); renderGrid(); await refreshHolds(); await refreshOrders(); if(!cart.length && !editing) newBillNo(); totals();

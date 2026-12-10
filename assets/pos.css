@@ -307,3 +307,4 @@ body.paper-a4 .px-receipt{max-width:640px;font-family:Inter,system-ui,sans-serif
 .px-bl-foot{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut)}
 .px-bl-ex{color:#9a5b00;font-weight:600}
 .px-bill-card .px-li-actions{justify-content:flex-end;flex-wrap:wrap}
+#btnRefresh.spin{opacity:.6;pointer-events:none}#btnRefresh.spin::before{content:"";}
