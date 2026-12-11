@@ -158,6 +158,8 @@ tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background
 
 .szph{margin-top:8px;border:1px dashed var(--line,#d2d2d7);border-radius:10px;padding:6px 10px}.szph summary{cursor:pointer;font-size:12.5px;color:#555}.szr{padding:8px 0;border-top:1px solid #eee}.szr:first-of-type{border-top:0}.szr b{display:inline-block;min-width:44px}
 
+.rhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}.rln{border:1px solid var(--line,#e5e5ea);border-radius:12px;padding:10px;margin-bottom:8px;background:#fafafa}.rl1{display:grid;grid-template-columns:1fr;gap:6px}.rl2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-top:8px}.rl2 .rx{height:38px}.rln .rt{background:#f1f1f3}@media(max-width:560px){.rl2{grid-template-columns:1fr 1fr}.rl2 .rx{grid-column:span 2}}
+
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
 .pxscope{height:100%}
@@ -1096,7 +1098,52 @@ function catRename(old) {
 const REASONS = { IN: ["Purchase", "Customer return", "Opening stock", "Found / correction", "Other"], OUT: ["Issued to person", "Issued to department", "Damaged", "Lost / theft", "Sample / gift", "Used in production", "Other"], ADJUST: ["Stock Check", "Correction"] };
 const opTitle = { IN: "Receive stock", OUT: "Issue stock", ADJUST: "Set counted stock" };
 function vendorOptions(sel) { return `<option value="">— No vendor —</option>` + S.vendors.map(v => `<option value="${v.id}" ${String(sel) === String(v.id) ? "selected" : ""}>${esc(v.name)}</option>`).join(""); }
+function setModalTitle(t) { const h = document.querySelector("#ovM .modal h2"); if (h && h.firstChild) h.firstChild.nodeValue = t; }
+/* Receive stock: one bill can carry many products/variants. Header (date, vendor, invoice…) is shared, each line has its own product, variant, qty and rate. */
+function receiveModal(itemId, pid) {
+  const it0 = itemId ? itemById(itemId) : null, g0 = it0 ? it0.group : (pid ? groupById(pid) : null);
+  const prodOpts = sel => `<option value="">Select product…</option>` + S.groups.map(g => `<option value="${g.id}" ${sel && sel === g.id ? "selected" : ""}>${esc(g.name)}${g.sku ? " · " + esc(g.sku) : ""}</option>`).join("");
+  const lineHtml = () => `<div class="rln"><div class="rl1"><input class="rq" placeholder="Search product or SKU…"><select class="rp">${prodOpts(null)}</select><select class="rv"></select></div>
+      <div class="rl2"><div><label>Qty received</label><input class="rn" type="number" min="1" step="1"></div><div><label>Rate / unit (₹)</label><input class="rr" type="number" min="0" step="0.01"></div><div><label>Amount (₹)</label><input class="rt" readonly></div><button class="btn sm rx" type="button" title="Remove this line">✕</button></div><div class="hint rc"></div></div>`;
+  modal("Receive stock", `<div class="fg">
+    <div><label>Date</label><input id="o_date" type="date" value="${today()}"></div>
+    <div><label>Vendor</label><div style="display:flex;gap:6px"><select id="o_vendor">${vendorOptions("")}</select><button class="btn sm" type="button" id="o_nv">+ New</button></div></div>
+    <div><label>Invoice no.</label><input id="o_inv"></div><div><label>Reference</label><input id="o_ref" placeholder="PO / challan no."></div>
+    <div><label>Reason</label><select id="o_reason">${REASONS.IN.map(r => `<option>${r}</option>`).join("")}</select></div><div><label>Notes</label><input id="o_note"></div></div>
+    <div class="rhead"><b>Products in this bill</b><span class="mut" id="r_sum"></span></div><div id="r_lines"></div>
+    <button class="btn" type="button" id="r_add" style="margin-top:8px">+ Add another product</button>
+    <div class="hint">One invoice, many products: add a line for each product / variant that arrived. POS sales are recorded automatically.</div>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="o_go">Save all</button>`, true);
+  const L = () => [...document.querySelectorAll("#r_lines .rln")];
+  const fillV = (ln, sel) => { const g = groupById(ln.querySelector(".rp").value); ln.querySelector(".rv").innerHTML = g ? g.items.map(i => `<option value="${esc(i.id)}" ${sel && sel === i.id ? "selected" : ""}>${esc(i.variant || "Default")}${i.qty == null ? " (not set)" : " · " + fmt(i.qty)}</option>`).join("") : ""; cur(ln); };
+  const cur = ln => { const i = itemById(ln.querySelector(".rv").value); ln.querySelector(".rc").textContent = i ? `On hand now: ${i.qty == null ? "not set" : fmt(i.qty)} · SKU ${i.sku}` : ""; refresh(); };
+  const refresh = () => { let q = 0, a = 0, names = [];
+    L().forEach(ln => { const n = num(ln.querySelector(".rn").value), r = num(ln.querySelector(".rr").value); ln.querySelector(".rt").value = n && ln.querySelector(".rr").value !== "" ? (n * r).toFixed(2) : ""; q += n; a += n * r; const g = groupById(ln.querySelector(".rp").value); if (g && !names.includes(g.name)) names.push(g.name); });
+    $("#r_sum").textContent = `${L().length} line${L().length === 1 ? "" : "s"} · ${fmt(q)} pcs${a ? " · " + inr(a) : ""}`;
+    setModalTitle(names.length ? "Receive stock — " + names[0] + (names.length > 1 ? ` +${names.length - 1} more` : "") : "Receive stock"); };
+  const addLine = (g, itemId) => { const box = $("#r_lines"); box.insertAdjacentHTML("beforeend", lineHtml()); const ln = box.lastElementChild; if (g) { ln.querySelector(".rp").value = g.id; fillV(ln, itemId); } else fillV(ln); return ln; };
+  const lines = $("#r_lines");
+  lines.addEventListener("change", e => { const ln = e.target.closest(".rln"); if (!ln) return; if (e.target.classList.contains("rp")) fillV(ln); else if (e.target.classList.contains("rv")) cur(ln); });
+  lines.addEventListener("input", e => { const ln = e.target.closest(".rln"); if (!ln) return;
+    if (e.target.classList.contains("rq")) { const q = e.target.value.toLowerCase(), m = S.groups.filter(g => (g.name + " " + g.sku).toLowerCase().includes(q)), sp = ln.querySelector(".rp"); sp.innerHTML = `<option value="">Select product…</option>` + m.map(g => `<option value="${g.id}">${esc(g.name)} · ${esc(g.sku)}</option>`).join(""); if (m.length === 1) { sp.value = m[0].id; fillV(ln); } }
+    else refresh(); });
+  lines.addEventListener("click", e => { const x = e.target.closest(".rx"); if (!x) return; if (L().length === 1) return toast("At least one product line is needed", true); x.closest(".rln").remove(); refresh(); });
+  $("#r_add").onclick = () => { const ln = addLine(null); ln.querySelector(".rq").focus(); };
+  $("#o_nv").onclick = () => vendorModal(null, v => { $("#o_vendor").innerHTML = vendorOptions(v.id); });
+  addLine(g0, it0 && it0.id); refresh();
+  $("#o_go").onclick = async () => {
+    const rows = L().map((ln, n) => ({ n: n + 1, item: itemById(ln.querySelector(".rv").value), q: ln.querySelector(".rn").value, rate: ln.querySelector(".rr").value }));
+    for (const r of rows) { if (!r.item) return toast(`Line ${r.n}: pick a product and variant`, true); if (r.q === "" || num(r.q) <= 0) return toast(`Line ${r.n}: enter a valid quantity`, true); if (r.rate !== "" && num(r.rate) < 0) return toast(`Line ${r.n}: rate can't be negative`, true); }
+    const v = S.vendors.find(x => String(x.id) === $("#o_vendor").value), inv = $("#o_inv").value.trim(), date = $("#o_date").value || today();
+    $("#o_go").disabled = true; let done = 0;
+    try {
+      for (const r of rows) { const q = Math.round(num(r.q)); const meta = { txn_date: date, vendor_id: v ? String(v.id) : "", vendor_name: v ? v.name : "", unit_cost: r.rate, total_cost: r.rate !== "" ? String(num(r.rate) * q) : "", invoice_no: inv };
+        await applyStock(r.item, "IN", q, { reason: $("#o_reason").value, ref: $("#o_ref").value.trim() || inv, note: $("#o_note").value.trim(), meta }); done++; }
+      closeModal(); toast(rows.length > 1 ? `Stock updated · ${rows.length} products received` : "Stock updated"); await reload(); if ($("#drawer").classList.contains("on")) openItem(rows[0].item.pid);
+    } catch (e) { toast(`${done} of ${rows.length} saved — line ${done + 1}: ${e.message}`, true); $("#o_go").disabled = false; if (done) await reload(); }
+  };
+}
 function opModal(itemId, type, pid) {
+  if (type === "IN") return receiveModal(itemId, pid);
   const it = itemId ? itemById(itemId) : null, g0 = it ? it.group : (pid ? groupById(pid) : null);
   const prodOpts = S.groups.map(g => `<option value="${g.id}" ${g0 && g0.id === g.id ? "selected" : ""}>${esc(g.name)}${g.sku ? " · " + esc(g.sku) : ""}</option>`).join("");
   const isIn = type === "IN", isOut = type === "OUT";
@@ -1114,7 +1161,7 @@ function opModal(itemId, type, pid) {
     <div class="full"><label>Notes</label><input id="o_note"></div></div>
     <div class="hint">POS sales are recorded automatically — no need to enter them here.</div>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="o_go">Save</button>`, true);
   const fillVars = () => { const g = groupById($("#o_prod").value); $("#o_var").innerHTML = g ? g.items.map(i => `<option value="${esc(i.id)}" ${it && it.id === i.id ? "selected" : ""}>${esc(i.variant || "Default")}${i.qty == null ? " (not set)" : " · " + fmt(i.qty)}</option>`).join("") : ""; $("#o_cat").value = g ? g.category : ""; cur(); };
-  const cur = () => { const i = itemById($("#o_var").value); const bx = $("#o_img"); if (i) { bx.style.display = "block"; bx.innerHTML = `<div class="itc" style="min-width:0">${thumb(i)}<div><b>${esc(i.name)}</b><small>${esc(i.variant || "Default")} · ${esc(i.sku)}</small></div></div>`; } else bx.style.display = "none"; $("#o_cur").textContent = i ? `On hand now: ${i.qty == null ? "not set" : fmt(i.qty)} · SKU ${i.sku}` : ""; };
+  const cur = () => { const i = itemById($("#o_var").value); setModalTitle(opTitle[type] + (i ? " — " + i.name : "")); const bx = $("#o_img"); if (i) { bx.style.display = "block"; bx.innerHTML = `<div class="itc" style="min-width:0">${thumb(i)}<div><b>${esc(i.name)}</b><small>${esc(i.variant || "Default")} · ${esc(i.sku)}</small></div></div>`; } else bx.style.display = "none"; $("#o_cur").textContent = i ? `On hand now: ${i.qty == null ? "not set" : fmt(i.qty)} · SKU ${i.sku}` : ""; };
   $("#o_prod").onchange = fillVars; $("#o_var").onchange = cur; fillVars();
   $("#o_pq").oninput = e => { const q = e.target.value.toLowerCase(); const m = S.groups.filter(g => (g.name + " " + g.sku).toLowerCase().includes(q)); $("#o_prod").innerHTML = `<option value="">Select product…</option>` + m.map(g => `<option value="${g.id}">${esc(g.name)} · ${esc(g.sku)}</option>`).join(""); if (m.length === 1) { $("#o_prod").value = m[0].id; fillVars(); } };
   if (isIn) { const calc = () => { $("#o_total").value = $("#o_rate").value && $("#o_qty").value ? (num($("#o_rate").value) * num($("#o_qty").value)).toFixed(2) : ""; }; $("#o_rate").oninput = $("#o_qty").oninput = calc; $("#o_nv").onclick = () => vendorModal(null, v => { $("#o_vendor").innerHTML = vendorOptions(v.id); }); }
