@@ -1604,7 +1604,7 @@ function initProductPage(){
   // once, with the already-active first swatch deciding which.
   const firstColorHex = p.colors[0];
   const firstColorImgs = p.colorImages && firstColorHex ? p.colorImages[firstColorHex] : null;
-  renderPdGallery(firstColorImgs && firstColorImgs.length ? firstColorImgs : null);
+  updateGalleryForSelection();
   initProductViews(p);
   setTimeout(()=>refreshStock(),0);
   document.querySelectorAll(".swatch").forEach(s=>s.addEventListener("click",()=>{
@@ -1614,8 +1614,7 @@ function initProductPage(){
     const colorHex = p.colors[Number(s.dataset.c)];
     const cnEl = document.querySelector("#pdColorName"); if(cnEl) { const n = colorName(p, colorHex); cnEl.textContent = n ? " - " + n : ""; }
     refreshStock();
-    const colorImgs = p.colorImages && colorHex ? p.colorImages[colorHex] : null;
-    renderPdGallery(colorImgs && colorImgs.length ? colorImgs : null);
+    updateGalleryForSelection();
     recalc(); // selected colour is part of the WhatsApp enquiry message — keep it in sync
   }));
   document.querySelectorAll("#printOptRow .sizebtn").forEach(s=>s.addEventListener("click",()=>{
@@ -1625,8 +1624,20 @@ function initProductPage(){
   document.querySelectorAll(".sizerow:not(#printOptRow) .sizebtn").forEach(s=>s.addEventListener("click",()=>{
     document.querySelectorAll(".sizerow:not(#printOptRow) .sizebtn").forEach(x=>x.classList.remove("active")); s.classList.add("active");
     refreshStock();
+    updateGalleryForSelection();
     recalc();
   }));
+
+  // Photos can be set per colour AND per size (key "<hex>|<size>"). Size photo wins, then colour photo, then main gallery.
+  function updateGalleryForSelection(){
+    const cEl = document.querySelector(".swatch.active");
+    const hex = cEl ? p.colors[Number(cEl.dataset.c)] : "";
+    const sEl = document.querySelector(".sizerow:not(#printOptRow) .sizebtn.active");
+    const size = sEl ? p.sizes[Number(sEl.dataset.s)] : "";
+    const ci = p.colorImages || {};
+    const imgs = (size && ci[(hex||"")+"|"+size]) || (hex && ci[hex]) || null;
+    renderPdGallery(imgs && imgs.length ? imgs : null);
+  }
 
   // Live stock for the selected colour + size (also greys out sizes that are sold out for this colour).
   function refreshStock(){

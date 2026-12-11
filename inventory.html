@@ -156,6 +156,8 @@ tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background
 .btn.thr{font-variant-numeric:tabular-nums;color:var(--mut)}
 .vth{border:1px solid var(--line);border-radius:12px;overflow:hidden}.vthr{display:grid;grid-template-columns:1fr 90px 90px;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line2)}.vthr:last-child{border:0}.vthr span small{display:block;color:var(--mut);font-size:11.5px}
 
+.szph{margin-top:8px;border:1px dashed var(--line,#d2d2d7);border-radius:10px;padding:6px 10px}.szph summary{cursor:pointer;font-size:12.5px;color:#555}.szr{padding:8px 0;border-top:1px solid #eee}.szr:first-of-type{border-top:0}.szr b{display:inline-block;min-width:44px}
+
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
 .pxscope{height:100%}
@@ -700,7 +702,7 @@ function variantsOf(p) {
     const q = cs[key] != null && !isNaN(cs[key]) ? Number(cs[key]) : null;
     rows.push({ id: p.id + "::" + key, pid: p.id, key, color, size, qty: q, name: p.name, variant: [color ? cnameOf(p, color) : "", size].filter(Boolean).join(" / "),
       category: p.cat || "", brand: p.brand || "", price: minPriceOf(p), published: p.status !== "draft",
-      image: ((p.colorImages || {})[color] || [])[0] || (p.img || [])[0] || "", sku: bs + (color ? "-" + slug(cnameOf(p, color)) : "") + (size ? "-" + slug(size) : "") });
+      image: ((p.colorImages || {})[color + "|" + size] || (p.colorImages || {})[color] || [])[0] || (p.img || [])[0] || "", sku: bs + (color ? "-" + slug(cnameOf(p, color)) : "") + (size ? "-" + slug(size) : "") });
   };
   if (!colors.length) { add("_total", "", ""); return rows; }
   for (const c of colors) {
@@ -957,10 +959,11 @@ function vthrModal(id) {
 }
 function addModal() { prodForm(null); }
 function editModal(id) { const g = groupById(id); if (g) prodForm(g); }
+function szFrom(p, hex) { const o = {}; Object.entries(p.colorImages || {}).forEach(([k, v]) => { const i = k.indexOf("|"); if (i >= 0 && k.slice(0, i) === hex && (v || []).length) o[k.slice(i + 1)] = { keep: v.slice(), files: [] }; }); return o; }
 function prodForm(g) {
   const EDIT = !!g, p = g ? g.p : {}, X = EDIT ? "e" : "a";
   const A = { tiers: EDIT && (p.tiers || []).length ? p.tiers.map(t => ({ min: t.min, price: t.price })) : [{ min: 1, price: "" }], keep: EDIT ? (p.img || []).slice() : [], imgs: [], stock: {},
-    cols: EDIT ? (p.colors || []).map(h => ({ hex: h, name: cnameOf(p, h) === h ? "" : cnameOf(p, h), keep: ((p.colorImages || {})[h] || []).slice(), files: [], old: true })) : [] };
+    cols: EDIT ? (p.colors || []).map(h => ({ hex: h, name: cnameOf(p, h) === h ? "" : cnameOf(p, h), keep: ((p.colorImages || {})[h] || []).slice(), files: [], old: true, sz: szFrom(p, h) })) : [], nosz: EDIT ? szFrom(p, "") : {} };
   const I = k => X + "_" + k, $i = k => $("#" + I(k));
   const inp = (k, l, v = "", ex = "") => `<div><label>${l}</label><input id="${I(k)}" value="${esc(v)}" ${ex}></div>`;
   const csv = k => ($i(k).value || "").split(/[,|]/).map(x => x.trim()).filter(Boolean);
@@ -995,7 +998,16 @@ function prodForm(g) {
     $$("#" + I("tiers") + " [data-td]").forEach(e => e.onclick = () => { A.tiers.splice(e.dataset.td, 1); if (!A.tiers.length) A.tiers.push({ min: 1, price: "" }); drawTiers(); }); };
   const thumbs = (urls, attr) => urls.map((u, i) => `<span class="kimg"><img src="${esc(u)}"><button type="button" ${attr}="${i}">✕</button></span>`).join("");
   const drawKeep = () => { $i("keep").innerHTML = thumbs(A.keep, "data-kd"); $$("#" + I("keep") + " [data-kd]").forEach(e => e.onclick = () => { A.keep.splice(e.dataset.kd, 1); drawKeep(); }); };
-  const drawCols = () => { $i("cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}" ${c.old ? "disabled" : ""}><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button><div class="lrow" style="width:100%"><input type="url" data-cl="${i}" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" data-cla="${i}">Add link</button></div>${c.keep.length ? `<div class="aprev" style="width:100%">${c.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-ck="${i}:${k}">✕</button></span>`).join("")}</div>` : ""}</div>`).join("");
+  const SZ = () => csv("sizes").filter(x => x && x !== "Standard");
+  const szObj = ci => ci === "n" ? A.nosz : A.cols[ci].sz || (A.cols[ci].sz = {});
+  const szBlock = (obj, ci, title = "Size-wise photos (optional) — photo of a particular size") => { const L = SZ(); if (!L.length) return ""; return `<details class="szph" style="width:100%" ${Object.keys(obj || {}).some(k => (obj[k].keep.length || obj[k].files.length)) ? "open" : ""}><summary>${title}</summary>${L.map((z, si) => { const e = (obj || {})[z] || { keep: [], files: [] }; return `<div class="szr"><b>${esc(z)}</b><input type="file" accept="image/*" multiple data-sf="${ci}:${si}"><div class="lrow"><input type="url" data-sl="${ci}:${si}" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" data-sla="${ci}:${si}">Add link</button></div>${e.keep.length ? `<div class="aprev">${e.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-sk="${ci}:${si}:${k}">✕</button></span>`).join("")}</div>` : ""}</div>`; }).join("")}</details>`; };
+  const szEnt = (ci, si) => { const o = szObj(ci), z = SZ()[si]; return o[z] || (o[z] = { keep: [], files: [] }); };
+  const bindSz = () => { const R = "#" + I("cols") + " ";
+    $$(R + "[data-sf]").forEach(e => e.onchange = () => { const [ci, si] = e.dataset.sf.split(":"); szEnt(ci, si).files = [...e.files]; });
+    $$(R + "[data-sla]").forEach(e => e.onclick = async () => { const [ci, si] = e.dataset.sla.split(":"), inp = $(`${R}[data-sl="${ci}:${si}"]`); const u = await resolveImgLink(inp.value, e); if (u) { szEnt(ci, si).keep.push(u); drawCols(); } });
+    $$(R + "[data-sk]").forEach(e => e.onclick = () => { const [ci, si, k] = e.dataset.sk.split(":"); szEnt(ci, si).keep.splice(k, 1); drawCols(); }); };
+  const drawCols = () => { $i("cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}" ${c.old ? "disabled" : ""}><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button><div class="lrow" style="width:100%"><input type="url" data-cl="${i}" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" data-cla="${i}">Add link</button></div>${c.keep.length ? `<div class="aprev" style="width:100%">${c.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-ck="${i}:${k}">✕</button></span>`).join("")}</div>` : ""}${szBlock(c.sz, i)}</div>`).join("") + (A.cols.length ? "" : `<div class="crow">${szBlock(A.nosz, "n", "Size-wise photos (this product has no colours)")}</div>`);
+    bindSz();
     $$("#" + I("cols") + " [data-ch]").forEach(e => e.onchange = () => { const old = A.cols[e.dataset.ch].hex; A.cols[e.dataset.ch].hex = e.value; Object.keys(A.stock).forEach(k => { if (k === old || k.startsWith(old + "|")) { A.stock[e.value + k.slice(old.length)] = A.stock[k]; delete A.stock[k]; } }); drawStock(); });
     $$("#" + I("cols") + " [data-cn]").forEach(e => { e.oninput = () => { A.cols[e.dataset.cn].name = e.value; }; e.onchange = drawStock; });
     $$("#" + I("cols") + " [data-cf]").forEach(e => e.onchange = () => { A.cols[e.dataset.cf].files = [...e.files]; });
@@ -1004,7 +1016,7 @@ function prodForm(g) {
     $$("#" + I("cols") + " [data-cd]").forEach(e => e.onclick = () => { A.cols.splice(e.dataset.cd, 1); drawCols(); drawStock(); }); };
   $i("tadd").onclick = () => { A.tiers.push({ min: "", price: "" }); drawTiers(); };
   $i("cadd").onclick = () => { const pal = ["#111111", "#ffffff", "#1d4ed8", "#dc2626", "#16a34a", "#f59e0b", "#7c3aed", "#0891b2"]; let h = pal.find(x => !A.cols.some(c => c.hex.toLowerCase() === x)) || "#888888"; A.cols.push({ hex: h, name: "", keep: [], files: [] }); drawCols(); drawStock(); };
-  $i("sizes").onchange = drawStock;
+  $i("sizes").onchange = () => { drawStock(); drawCols(); };
   $i("ladd").onclick = async e => { const u = await resolveImgLink($i("lnk").value, e.target); if (u) { A.keep.push(u); $i("lnk").value = ""; drawKeep(); } };
   $i("img").onchange = e => { A.imgs = [...e.target.files]; $i("prev").innerHTML = A.imgs.map(f => `<img src="${URL.createObjectURL(f)}">`).join(""); };
   drawTiers(); drawKeep(); drawCols(); drawStock();
@@ -1018,9 +1030,11 @@ function prodForm(g) {
     const moq = Math.max(1, num(v("moq")) || 1), tiers = A.tiers.filter(t => num(t.min) > 0 && t.price !== "").map(t => ({ min: num(t.min), price: num(t.price) })).sort((a, b) => a.min - b.min);
     const pubB = $i("pubb").checked, pubP = $i("pubp").checked; $i("go").disabled = true;
     try {
-      if (A.imgs.length || A.cols.some(c => c.files.length)) toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
+      if (A.imgs.length || A.cols.some(c => c.files.length || Object.values(c.sz || {}).some(e => e.files.length)) || Object.values(A.nosz || {}).some(e => e.files.length)) toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
       const images = A.keep.slice(); for (const f of A.imgs) images.push(await up(f));
-      const map = {}, cn = {}; for (const c of A.cols) { cn[c.hex] = c.name.trim(); const u = c.keep.slice(); for (const f of c.files) u.push(await up(f)); if (u.length) map[c.hex] = u; }
+      const map = {}, cn = {}, SZL = SZ(), upSz = async (hex, o) => { for (const z of SZL) { const e = (o || {})[z]; if (!e) continue; const u = e.keep.slice(); for (const f of e.files) u.push(await up(f)); if (u.length) map[hex + "|" + z] = u; } };
+      for (const c of A.cols) { cn[c.hex] = c.name.trim(); const u = c.keep.slice(); for (const f of c.files) u.push(await up(f)); if (u.length) map[c.hex] = u; await upSz(c.hex, c.sz); }
+      if (!A.cols.length) await upSz("", A.nosz);
       const sz = csv("sizes"), common = { name: v("name"), sku: v("sku"), cat: catVal(I("cat")), brand: v("brand"), moq, bulk: Math.max(1, num(v("bulk")) || 1), trending: $i("trend").checked,
         tiers: tiers.length ? tiers : [{ min: moq, price: 0 }], images, colors: A.cols.map(c => c.hex), sizes: sz.length ? sz : ["Standard"], print_options: csv("print"),
         professions: csv("prof"), purposes: csv("purp"), occasions: csv("occ"), low_threshold: lo, high_threshold: hi, bazarville: pubB, printx: pubP };

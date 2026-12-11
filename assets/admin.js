@@ -1642,6 +1642,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     Object.entries(workingStock).forEach(([k,v])=>{ if(valid.has(k) && v!=null && !isNaN(v)) out[k] = Number(v); });
     return out;
   }
+  let colorImgEntries = [];
   let workingColorImages = {}; // {"#1a1a1a": ["url1","url2"]} — optional per-colour gallery override
   function renderColorChips(){
     const el = document.querySelector("#pf_colorChips"); if(!el) return;
@@ -1662,15 +1663,20 @@ document.addEventListener("DOMContentLoaded", async ()=>{
      per colour into workingColorImages. */
   function renderColorImageGroups(){
     const el = document.querySelector("#pf_colorImageGroups"); if(!el) return;
-    if(!workingColors.length){
-      el.innerHTML = `<span class="ad-hint" style="margin:0">Add at least one colour above first.</span>`;
+    /* One group per colour, plus (optional) one per colour+size — stored under "<colour>|<size>". With no colours, per-size groups are stored under "|<size>". */
+    const szs = workingSizes.filter(z=>z && z!=="Standard");
+    colorImgEntries = [];
+    workingColors.forEach(c=>{ colorImgEntries.push({key:c, colour:c, size:""}); szs.forEach(z=>colorImgEntries.push({key:c+"|"+z, colour:c, size:z})); });
+    if(!workingColors.length) szs.forEach(z=>colorImgEntries.push({key:"|"+z, colour:"", size:z}));
+    if(!colorImgEntries.length){
+      el.innerHTML = `<span class="ad-hint" style="margin:0">Add at least one colour (or size) above first.</span>`;
       return;
     }
-    el.innerHTML = workingColors.map((c,ci)=>{
-      const imgs = workingColorImages[c] || [];
+    el.innerHTML = colorImgEntries.map((en,ci)=>{
+      const imgs = workingColorImages[en.key] || [];
       return `
-      <div class="ad-color-img-group">
-        <div class="ad-color-img-group-head"><span class="ad-swatch-sm" style="background:${c}"></span><b>${c}</b></div>
+      <div class="ad-color-img-group" ${en.size?'style="margin-left:18px;border-left:3px solid var(--line);padding-left:10px"':""}>
+        <div class="ad-color-img-group-head">${en.colour?`<span class="ad-swatch-sm" style="background:${en.colour}"></span>`:""}<b>${en.colour||"Any colour"}</b>${en.size?` <span class="ad-hint" style="display:inline">· photos for size <b>${en.size}</b></span>`:""}</div>
         <div class="ad-img-grid ad-img-grid-sm">
           ${imgs.map((src,i)=>`<div class="ad-img-thumb"><img src="${src}" onerror="this.closest('.ad-img-thumb').classList.add('broken')"><span class="rm" onclick="AdminUI.removeColorImg(${ci},${i})">✕</span></div>`).join("")}
           <div class="ad-img-add" data-color-upload="${ci}">+</div>
@@ -1684,7 +1690,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       </div>`;
     }).join("");
 
-    workingColors.forEach((c,ci)=>{
+    colorImgEntries.forEach((en,ci)=>{
+      const c = en.key;
       const fileInput = el.querySelector(`[data-color-file-input="${ci}"]`);
       const addBtn = el.querySelector(`[data-color-upload="${ci}"]`);
       addBtn.addEventListener("click", ()=>fileInput.click());
@@ -1722,6 +1729,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     el.innerHTML = workingSizes.map((s,i)=>`
       <span class="ad-tag-chip ad-tag-chip-plain">${s}<b onclick="AdminUI.removeSize(${i})">✕</b></span>`).join("") || `<span class="ad-hint" style="margin:0">No sizes added yet</span>`;
     renderStockQtyFields();
+    renderColorImageGroups();
   }
   // A printing option may carry an extra per-piece price, stored inside the same string as "Name::250" (no DB change needed).
   const poName = s=>String(s).split("::")[0];
@@ -1751,15 +1759,16 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     delete workingColorNames[c];
     workingColors.splice(i,1);
     delete workingColorImages[c]; // drop that colour's images too — nothing to show them for any more
+    Object.keys(workingColorImages).forEach(k=>{ if(k.startsWith(c+"|")) delete workingColorImages[k]; });
     productImageColors = productImageColors.map(tag=>tag===c?"":tag); // untag any main-gallery photo tagged with it
     renderColorChips();
   };
   AdminUI.removeColorImg = (ci, i)=>{
-    const c = workingColors[ci];
-    workingColorImages[c].splice(i,1);
+    const c = (colorImgEntries[ci]||{}).key;
+    if(c && workingColorImages[c]) workingColorImages[c].splice(i,1);
     renderColorImageGroups();
   };
-  AdminUI.removeSize = (i)=>{ workingSizes.splice(i,1); renderSizeChips(); };
+  AdminUI.removeSize = (i)=>{ const z = workingSizes[i]; workingSizes.splice(i,1); Object.keys(workingColorImages).forEach(k=>{ if(z && k.endsWith("|"+z)) delete workingColorImages[k]; }); renderSizeChips(); };
   AdminUI.removePrintOpt = (i)=>{ workingPrintOpts.splice(i,1); renderPrintOptChips(); };
 
   /* ---------- image link helpers (used by both product + collection forms) ----------
@@ -1892,7 +1901,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     // existing product shows its current tagging instead of looking untagged.
     productImageColors = productImages.map(src=>{
       if(!p || !p.colorImages) return "";
-      const match = Object.entries(p.colorImages).find(([,imgs])=>imgs.includes(src));
+      const match = Object.entries(p.colorImages).find(([k,imgs])=>!k.includes("|") && imgs.includes(src));
       return match ? match[0] : "";
     });
     // Guard against a product saved with no/empty tiers (shouldn't happen
@@ -2168,6 +2177,12 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           const fromTags = productImages.filter((src,i)=>productImageColors[i]===c);
           const combined = [...fromSection, ...fromTags.filter(u=>!fromSection.includes(u))];
           if(combined.length) merged[c] = combined;
+        });
+        // size-wise photos: "<colour>|<size>" (or "|<size>" when the product has no colours)
+        Object.entries(workingColorImages).forEach(([k,arr])=>{
+          const i = k.indexOf("|"); if(i<0 || !(arr||[]).length) return;
+          const col = k.slice(0,i), sz = k.slice(i+1);
+          if(workingSizes.includes(sz) && (col==="" ? !workingColors.length : workingColors.includes(col))) merged[k] = arr.slice();
         });
         return merged;
       })(),
