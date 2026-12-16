@@ -160,6 +160,13 @@ tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background
 
 .rhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}.rln{border:1px solid var(--line,#e5e5ea);border-radius:12px;padding:10px;margin-bottom:8px;background:#fafafa}.rl1{display:grid;grid-template-columns:1fr;gap:6px}.rl2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-top:8px}.rl2 .rx{height:38px}.rln .rt{background:#f1f1f3}@media(max-width:560px){.rl2{grid-template-columns:1fr 1fr}.rl2 .rx{grid-column:span 2}}
 
+.sect{border:1px solid #e5e5ea;border-radius:14px;padding:14px;margin:14px 0;background:#fff}.sect h4{margin:0 0 10px;font-size:13px;letter-spacing:.2px}.sect h4 .mut{font-weight:500}.websec[hidden]{display:none}
+.tierhd{display:grid;grid-template-columns:1fr 1fr 40px;gap:10px;font-size:11.5px;color:#6b7280;margin-bottom:4px;padding:0 2px}
+.trow{display:grid;grid-template-columns:1fr 1fr 40px;gap:10px;align-items:center;margin-bottom:8px}
+.trow .tq,.trow .tp{display:flex;align-items:center;gap:6px;border:1.5px solid #e3e5e0;border-radius:10px;padding:0 10px;background:#fafafa;min-width:0}.trow .tq input,.trow .tp input{border:0;background:transparent;padding:9px 0;min-width:0;width:100%;outline:none}
+.trow em{font-style:normal;font-size:11px;color:#6b7280;white-space:nowrap}.trow .tp i{font-style:normal;color:#6b7280}
+@media(max-width:560px){.trow em{display:none}}
+
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
 .pxscope{height:100%}
@@ -973,31 +980,36 @@ function prodForm(g) {
   const csv = k => ($i(k).value || "").split(/[,|]/).map(x => x.trim()).filter(Boolean);
   const lst = a => (a || []).join(", "), sz0 = EDIT ? (p.sizes || []).filter(x => x && x !== "Standard") : [];
   const mt = p.metaTitle ?? p.meta_title ?? "", md = p.metaDescription ?? p.meta_description ?? "";
-  modal(EDIT ? "Edit product — " + esc(g.name) : "Add product", `<div class="fg">${inp("name", "Product name *", p.name)}${inp("sku", "SKU", p.sku || "", `placeholder="${EDIT ? esc(baseSku(p)) : "auto if empty"}"`)}
-    <div><label>Category</label>${catSelect(I("cat"), p.cat || "")}</div>${inp("brand", "Brand", p.brand)}${inp("moq", "MOQ (min order qty)", EDIT ? p.moq : 1, 'type="number" min="1"')}${inp("bulk", "Bulk order from (qty)", EDIT ? p.bulk : 1, 'type="number" min="1"')}
-    <div class="full"><label>Price tiers — min qty → price per piece (₹)</label><div id="${I("tiers")}"></div><button class="btn sm" type="button" id="${I("tadd")}">+ Add tier</button></div>
+  modal(EDIT ? "Edit product — " + esc(g.name) : "Add product", `${pubSwitches(X, EDIT ? p.status !== "draft" : false, EDIT ? !!p.pub_printx : false)}
+    <div class="fg">${inp("name", "Product name *", p.name)}${inp("sku", "SKU", p.sku || "", `placeholder="${EDIT ? esc(baseSku(p)) : "auto if empty"}"`)}
+    <div><label>Category</label>${catSelect(I("cat"), p.cat || "")}</div>${inp("brand", "Brand", p.brand)}</div>
+    <div class="sect"><h4>Pricing</h4><div class="hint" style="margin:0 0 8px">Price per piece for a given order quantity. Add more slabs for bulk discounts, e.g. 1+ → ₹100, 50+ → ₹90.</div><div id="${I("tiers")}"></div><button class="btn sm" type="button" id="${I("tadd")}">+ Add quantity slab</button></div>
+    <div class="sect"><h4>Photos &amp; variants</h4><div class="fg">
     <div class="full"><label>Photos (first one is the main photo)</label><div id="${I("keep")}" class="aprev"></div><input id="${I("img")}" type="file" accept="image/*" multiple><div id="${I("prev")}" class="aprev"></div>
       <div class="lrow"><input id="${I("lnk")}" type="url" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" id="${I("ladd")}">Add link</button></div></div>
     <div class="full"><label>Colours (optional) — each can have its own photos</label><div id="${I("cols")}"></div><button class="btn sm" type="button" id="${I("cadd")}">+ Add colour</button>${EDIT ? '<div class="hint" style="margin:6px 0 0">Removing a colour hides its stock from this module.</div>' : ""}</div>
-    ${inp("sizes", "Sizes (comma separated)", lst(sz0), 'placeholder="S, M, L, XL"')}${inp("print", "Print options (comma separated)", lst(p.printOptions), 'placeholder="Screen print, Embroidery"')}
-    ${inp("prof", "Professions (comma separated)", lst(p.professions))}${inp("purp", "Purposes (comma separated)", lst(p.purposes))}${inp("occ", "Occasions (comma separated)", lst(p.occasions))}
+    ${inp("sizes", "Sizes (comma separated)", lst(sz0), 'placeholder="S, M, L, XL"')}${inp("print", "Print options (comma separated)", lst(p.printOptions), 'placeholder="Screen print, Embroidery"')}</div></div>
+    <div class="sect"><h4>Stock alerts</h4><div class="fg">
     ${EDIT ? "" : `<div class="full"><label>Opening stock</label><div id="${I("stock")}"></div></div>`}
     ${inp("low", EDIT && g.items.length > 1 ? "Default low (all variants)" : "Low stock threshold", p.low_threshold ?? "", `type="number" min="0" placeholder="default ${LOW_DEFAULT}"`)}${inp("high", EDIT && g.items.length > 1 ? "Default overstock (all variants)" : "Overstock threshold", p.high_threshold ?? "", `type="number" min="0" placeholder="default ${HIGH_DEFAULT}"`)}
-    ${EDIT && g.items.length > 1 ? `<div class="full"><label>Low / High per variant <span class="mut">(blank = use the default above)</span></label><div class="vth">${g.items.map(i => `<div class="vthr"><span>${esc(i.variant || "Default")}<small>now ${fmt(i.qty ?? 0)}</small></span><input type="number" min="0" data-vl="${esc(i.key)}" value="${i.customLow ? i.low : ""}" placeholder="${i.low}"><input type="number" min="0" data-vh="${esc(i.key)}" value="${i.customHigh ? i.high : ""}" placeholder="${i.high}"></div>`).join("")}</div></div>` : ""}
+    ${EDIT && g.items.length > 1 ? `<div class="full"><label>Low / High per variant <span class="mut">(blank = use the default above)</span></label><div class="vth">${g.items.map(i => `<div class="vthr"><span>${esc(i.variant || "Default")}<small>now ${fmt(i.qty ?? 0)}</small></span><input type="number" min="0" data-vl="${esc(i.key)}" value="${i.customLow ? i.low : ""}" placeholder="${i.low}"><input type="number" min="0" data-vh="${esc(i.key)}" value="${i.customHigh ? i.high : ""}" placeholder="${i.high}"></div>`).join("")}</div></div>` : ""}</div></div>
+    <div class="sect websec" id="${I("web")}" ${(EDIT ? p.status !== "draft" : false) ? "" : "hidden"}><h4>Website details <span class="mut">· shown because Bazarville website is ON</span></h4><div class="fg">
+    ${inp("moq", "MOQ (min order qty)", EDIT ? p.moq : 1, 'type="number" min="1"')}${inp("bulk", "Bulk order from (qty)", EDIT ? p.bulk : 1, 'type="number" min="1"')}
+    ${inp("prof", "Professions (comma separated)", lst(p.professions))}${inp("purp", "Purposes (comma separated)", lst(p.purposes))}${inp("occ", "Occasions (comma separated)", lst(p.occasions))}
     <div class="full"><label>Description</label><textarea id="${I("desc")}" rows="3">${esc(p.desc || "")}</textarea></div>
     <div class="full"><label class="swt"><input type="checkbox" id="${I("trend")}" ${p.trending ? "checked" : ""}><span class="sl"></span><span><b>Mark as Trending</b></span></label></div></div>
-    ${pubSwitches(X, EDIT ? p.status !== "draft" : false, EDIT ? !!p.pub_printx : false)}
     ${EDIT ? `<h3 style="margin:18px 0 4px">SEO</h3><div class="hint" style="margin:0 0 10px">Existing values are shown — nothing is overwritten unless you change it.</div>
     <div class="fg">${inp("slug", "URL slug", p.slug || "")}${inp("kw", "Keywords (comma separated)", p.meta_keywords || "")}
     <div class="full"><label>Meta title <span class="mut" id="c_mt"></span></label><input id="e_mt" value="${esc(mt)}"></div><div class="full"><label>Meta description <span class="mut" id="c_md"></span></label><textarea id="e_md" rows="2">${esc(md)}</textarea></div>
-    <div class="full"><label>Image alt text</label><input id="e_alt" value="${esc(p.image_alt || "")}" placeholder="Describe the main product photo"></div></div>` : ""}
+    <div class="full"><label>Image alt text</label><input id="e_alt" value="${esc(p.image_alt || "")}" placeholder="Describe the main product photo"></div></div>` : ""}</div>
     <div class="hint">${EDIT ? "Changes sync to the website, POS and this module. Stock quantities are changed with Receive / Issue / Stock Check." : "Both publish switches OFF = the product lives only in Inventory and POS."}</div>`,
     `${EDIT ? `<button class="btn dng" id="e_del" style="margin-right:auto">Delete product</button>` : ""}<button class="btn" data-closem>Cancel</button><button class="btn pri" id="${I("go")}">${EDIT ? "Save changes" : "Save product"}</button>`, true);
   catBind(I("cat")); if (!EDIT) { const s = $i("cat"), o = document.createElement("option"); o.value = ""; o.textContent = "— Select category —"; s.insertBefore(o, s.firstChild); s.value = ""; }
+  $i("pubb").onchange = () => { $i("web").hidden = !$i("pubb").checked; };
   const sizesNow = () => csv("sizes").filter(x => x.toLowerCase() !== "standard");
   const stockKeys = () => { const sz = sizesNow(), out = []; if (!A.cols.length) return [["_total", "Total quantity"]]; A.cols.forEach(c => { if (sz.length > 1) sz.forEach(s => out.push([c.hex + "|" + s, (c.name || c.hex) + " / " + s])); else out.push([c.hex, c.name || c.hex]); }); return out; };
   let lastSig = ""; const drawStock = () => { if (EDIT) return; const sig = JSON.stringify(stockKeys()); if (sig === lastSig) return; lastSig = sig; $i("stock").innerHTML = `<div class="stg">${stockKeys().map(([k, l]) => `<label><span>${esc(l)}</span><input type="number" min="0" data-sk="${esc(k)}" value="${A.stock[k] != null ? A.stock[k] : ""}" placeholder="0"></label>`).join("")}</div>`; $$("#" + I("stock") + " [data-sk]").forEach(i => i.oninput = () => { A.stock[i.dataset.sk] = i.value; }); };
-  const drawTiers = () => { $i("tiers").innerHTML = A.tiers.map((t, i) => `<div class="trow"><input type="number" min="1" data-tm="${i}" value="${t.min}" placeholder="Min qty"><span>→ ₹</span><input type="number" min="0" data-tp="${i}" value="${t.price}" placeholder="Price"><button class="btn sm" type="button" data-td="${i}">✕</button></div>`).join("");
+  const drawTiers = () => { $i("tiers").innerHTML = `<div class="tierhd"><span>Order quantity</span><span>Price per piece</span><span></span></div>` + A.tiers.map((t, i) => `<div class="trow"><label class="tq"><input type="number" min="1" data-tm="${i}" value="${t.min}" placeholder="1"><em>${i === 0 ? "pcs & above (base price)" : "pcs & above"}</em></label><label class="tp"><i>₹</i><input type="number" min="0" step="0.01" data-tp="${i}" value="${t.price}" placeholder="0.00"><em>per piece</em></label>${A.tiers.length > 1 ? `<button class="btn sm" type="button" data-td="${i}" title="Remove this slab">✕</button>` : `<span></span>`}</div>`).join("");
     $$("#" + I("tiers") + " [data-tm]").forEach(e => e.oninput = () => A.tiers[e.dataset.tm].min = e.value); $$("#" + I("tiers") + " [data-tp]").forEach(e => e.oninput = () => A.tiers[e.dataset.tp].price = e.value);
     $$("#" + I("tiers") + " [data-td]").forEach(e => e.onclick = () => { A.tiers.splice(e.dataset.td, 1); if (!A.tiers.length) A.tiers.push({ min: 1, price: "" }); drawTiers(); }); };
   const thumbs = (urls, attr) => urls.map((u, i) => `<span class="kimg"><img src="${esc(u)}"><button type="button" ${attr}="${i}">✕</button></span>`).join("");
