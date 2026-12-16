@@ -704,3 +704,4 @@ html,body{overflow-x:clip}
   .ad-backdrop.open{opacity:1;pointer-events:auto}
   body.ad-noscroll{overflow:hidden}
 }
+.ad-drop{outline:2px dashed #0071e3;outline-offset:2px}.ad-main-badge{position:absolute;left:4px;bottom:4px;background:#0071e3;color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:6px;z-index:2}

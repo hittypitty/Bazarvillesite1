@@ -1689,6 +1689,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
         </div>
       </div>`;
     }).join("");
+    el.querySelectorAll(".ad-color-img-group").forEach((g,ci)=>{ const grid = g.querySelector(".ad-img-grid"); const key = colorImgEntries[ci] && colorImgEntries[ci].key; if(grid && key) makeSortable(grid, ".ad-img-thumb", (f,t)=>{ moveItem(workingColorImages[key]||[],f,t); renderColorImageGroups(); }); });
 
     colorImgEntries.forEach((en,ci)=>{
       const c = en.key;
@@ -1872,11 +1873,25 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   window.AdminUI = window.AdminUI || {};
   AdminUI.removeTierRow = (i)=>{ workingTiers.splice(i,1); renderTierRows(workingTiers); };
 
+  /* Drag a thumbnail onto another to change the photo order. onMove(from,to) reorders the data. */
+  function makeSortable(container, itemSel, onMove){
+    let from = null; const items = [...container.querySelectorAll(itemSel)];
+    items.forEach((el,i)=>{
+      el.draggable = true; el.title = "Drag to change order"; el.style.cursor = "grab";
+      el.addEventListener("dragstart", e=>{ from = i; e.dataTransfer.effectAllowed = "move"; try{ e.dataTransfer.setData("text/plain", String(i)); }catch(_){} el.style.opacity = ".4"; });
+      el.addEventListener("dragend", ()=>{ el.style.opacity = ""; items.forEach(x=>x.classList.remove("ad-drop")); });
+      el.addEventListener("dragover", e=>{ e.preventDefault(); el.classList.add("ad-drop"); });
+      el.addEventListener("dragleave", ()=>el.classList.remove("ad-drop"));
+      el.addEventListener("drop", e=>{ e.preventDefault(); if(from==null || from===i) return; const f = from; from = null; onMove(f, i); });
+    });
+  }
+  function moveItem(arr, f, t){ const [m] = arr.splice(f,1); arr.splice(t,0,m); }
+
   function renderImgGrid(){
     const el = document.querySelector("#pf_imgGrid");
     el.innerHTML = productImages.map((src,i)=>`
       <div class="ad-img-thumb-wrap">
-        <div class="ad-img-thumb"><img src="${src}" onerror="this.closest('.ad-img-thumb-wrap').querySelector('.ad-img-thumb').classList.add('broken')"><span class="rm" onclick="AdminUI.removeImg(${i})">✕</span></div>
+        <div class="ad-img-thumb">${i===0?'<b class="ad-main-badge">Main</b>':""}<img src="${src}" onerror="this.closest('.ad-img-thumb-wrap').querySelector('.ad-img-thumb').classList.add('broken')"><span class="rm" onclick="AdminUI.removeImg(${i})">✕</span></div>
         ${workingColors.length ? `<select class="ad-img-color-tag" data-i="${i}" title="Tag this photo with a colour so it also shows in that colour's gallery">
           <option value="">No colour tag</option>
           ${workingColors.map(c=>`<option value="${c}" ${productImageColors[i]===c?"selected":""}>${c}</option>`).join("")}
@@ -1886,7 +1901,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     document.querySelector("#pf_addImgBtn").addEventListener("click", ()=>document.querySelector("#pf_imgInput").click());
     el.querySelectorAll(".ad-img-color-tag").forEach(sel=>{
       sel.addEventListener("change", ()=>{ productImageColors[Number(sel.dataset.i)] = sel.value; });
-    });
+    });    makeSortable(el, ".ad-img-thumb-wrap", (f,t)=>{ moveItem(productImages,f,t); while(productImageColors.length<productImages.length) productImageColors.push(""); moveItem(productImageColors,f,t); renderImgGrid(); });
   }
   AdminUI.removeImg = (i)=>{
     productImages.splice(i,1); productImageColors.splice(i,1); renderImgGrid();
