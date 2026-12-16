@@ -312,7 +312,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   /* ---------- stock QUANTITY ----------
      product.colorStock holds the numbers: one key per colour that has a quantity set, plus "_total" for
      products tracked as a single number (no colour split). Missing = not tracked (plain in/out flag only). */
-  const STOCK_SQL_MSG = "Stock quantity DB me save nahi hui — Supabase SQL Editor me supabase/add_pos.sql run karo (products.color_stock column missing hai).";
+  const STOCK_SQL_MSG = "Stock quantity could not be saved to the database — run supabase/add_pos.sql in the Supabase SQL Editor (the products.color_stock column is missing).";
   function stockWasStripped(saved){ return !!(saved && saved.__stripped && saved.__stripped.includes("color_stock") && saved.__stripped.includes("color_images")); }
   function stockTotal(p){
     const vals = Object.values(p.colorStock||{}).filter(v=>v!=null && !isNaN(v)).map(Number);
@@ -371,7 +371,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   }
   function openImageViewer(id, startIdx){
     const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
-    const imgs = allProductImages(p); if(!imgs.length) return posToast("Is product ki koi image nahi hai","error");
+    const imgs = allProductImages(p); if(!imgs.length) return posToast("This product has no images","error");
     let idx = startIdx||0;
     let ov = document.querySelector("#imgViewerOverlay"); if(ov) ov.remove();
     ov = document.createElement("div"); ov.id = "imgViewerOverlay"; ov.className = "iv-overlay";
@@ -521,7 +521,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           const tracked = Object.keys(p.colorStock||{}).some(k=>k===c||k.startsWith(c+"|"));
           const legacy = (p.colorStock||{})[c]!=null && !Object.keys(p.colorStock||{}).some(k=>k.startsWith(c+"|"));
           return `<section class="stk-colour"><div class="stk-chead">${head}<span class="stk-csum">${tracked?sum+" pcs":"Not tracked"}</span></div>
-            ${legacy?`<p class="stk-note">Abhi is colour ka stock size-wise nahi hai (${(p.colorStock||{})[c]} pcs). Size me qty daaloge to ye size-wise ban jayega.</p>`:""}
+            ${legacy?`<p class="stk-note">This colour's stock is not size-wise yet (${(p.colorStock||{})[c]} pcs). Enter a quantity for a size and it becomes size-wise.</p>`:""}
             ${sizes.map(sz=>row(sz, stockCell(p,c,sz), c, sz)).join("")}</section>`;
         }
         return `<section class="stk-colour"><div class="stk-chead">${head}</div>${row("Stock", stockCell(p,c,""), c, "")}</section>`;
@@ -532,7 +532,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     ov.innerHTML = `<div class="stk-modal" role="dialog">
       <div class="stk-head"><img src="${(p.img&&p.img[0])||''}" alt=""><div><h3>${p.name}</h3><small>${p.cat||""} · ${colors.length} colour${colors.length===1?"":"s"}${sizes.length?` · ${sizes.length} size${sizes.length===1?"":"s"}`:""}</small></div><button type="button" class="stk-x" data-stk-close>✕</button></div>
       <div class="stk-total"><span>Total stock</span><b>${total==null?"Not tracked":total+" pcs"}</b></div>
-      <p class="stk-help">Number likho aur <b>Enter</b> dabao (ya + / − dabao). <b>+</b> se stock badhta hai, <b>−</b> se kam hota hai. Jaise Black me 10 aaye: <b>10</b> likho → Enter.</p>
+      <p class="stk-help">Type a number and press <b>Enter</b> (or use + / −). <b>+</b> adds to the stock and <b>−</b> reduces it. For example, if 10 Black pieces arrived: type <b>10</b> → Enter.</p>
       <div class="stk-body">${body}</div>
       <div class="stk-foot"><span class="stk-status" id="stkStatus"></span><button type="button" class="btn btn-outline btn-sm" data-stk-close>Done</button></div></div>`;
     const first = ov.querySelector(".stk-in"); if(first && !ov.dataset.focused){ ov.dataset.focused = "1"; }
@@ -564,7 +564,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
         const colSum = Object.entries(cs).filter(([k,v])=>(k===c||k.startsWith(c+"|"))&&v!=null).reduce((a,[,v])=>a+Number(v),0);
         return `<div class="inv-sz-colour"><div class="inv-sz-head"><i class="pos-cart-dot" style="background:${c}"></i><small>${(p.colorNames&&p.colorNames[c])||""}</small><b>${Object.keys(cs).some(k=>k===c||k.startsWith(c+"|"))?colSum+" pcs":""}</b></div>
           <div class="inv-sz-grid">${sizes.map(sz=>`<label class="inv-sz-cell"><span>${sz}</span><input type="number" min="0" class="inv-qty-input" data-id="${p.id}" data-key="${c}|${sz}" value="${cs[c+"|"+sz]!=null?cs[c+"|"+sz]:((cs[c]!=null&&!Object.keys(cs).some(k=>k.startsWith(c+"|")))?"":"")}" placeholder="—"></label>`).join("")}</div>
-          ${(cs[c]!=null&&!Object.keys(cs).some(k=>k.startsWith(c+"|")))?`<div class="inv-sz-note">Abhi colour-wise ${cs[c]} pcs hai — size-wise bharoge to ye replace ho jayega</div>`:""}</div>`;
+          ${(cs[c]!=null&&!Object.keys(cs).some(k=>k.startsWith(c+"|")))?`<div class="inv-sz-note">Currently ${cs[c]} pcs colour-wise — entering size-wise quantities will replace this</div>`:""}</div>`;
       }).join("") + `</div>${total!=null?`<div class="inv-qty-total">${total} left</div>`:`<div class="inv-qty-total muted">Not tracked</div>`}`;
     }
     if(colors.length){
@@ -943,8 +943,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       try{ allOrdersCache = await BazDS.getOrders(); }catch(err){ console.error(err); }
       renderDashboard();
       posToast("✅ Sale completed");
-      if(stockWarn) posToast("Sale ho gayi, par stock minus nahi hua — "+STOCK_SQL_MSG,"error");
-      else if(!soldTouched.size) posToast("Stock minus nahi hua: in products ki quantity Inventory me set nahi hai (Inventory → Qty bharo).","error");
+      if(stockWarn) posToast("Sale completed, but stock was not deducted — "+STOCK_SQL_MSG,"error");
+      else if(!soldTouched.size) posToast("Stock was not deducted: quantity is not set in Inventory for these products (Inventory → enter Qty).","error");
     }catch(err){ posToast("Could not complete sale: " + (err.message||""), "error"); }
     finally{ busy(btn, false); }
   }
@@ -1188,7 +1188,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     const b = editingBill; if(!b) return;
     const err = document.querySelector("#be_error");
     const kept = b.rows.filter(r=>!r.removed && Number(r.qty)>0);
-    if(!kept.length){ err.textContent = "Bill me kam se kam ek item rehna chahiye."; err.style.display = "block"; return; }
+    if(!kept.length){ err.textContent = "The bill must keep at least one item."; err.style.display = "block"; return; }
     const items = kept.map(r=>({...b.orig[r.i], color:r.color, size:r.size, qty:Math.round(Number(r.qty)), price:Number(r.price)||0}));
     const subtotal = items.reduce((s,it)=>s+it.qty*it.price,0);
     const customerName = document.querySelector("#be_name").value.trim();
@@ -1456,7 +1456,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       <div class="ad-field"><label>Bulk enquiry threshold (pcs)</label><input id="pf_bulk" type="number" value="${p?p.bulk:25}"></div>
       <div class="ad-field ad-checkbox-row" style="align-self:end"><input type="checkbox" id="pf_stock" ${!p||p.stock?'checked':''}> <label>In stock</label></div>
       <div class="ad-field full">
-        <label>Stock quantity <span class="ad-hint" style="display:inline">(kitna stock hai — khaali chhodo to quantity track nahi hogi, sirf In stock / Out of stock rahega)</span></label>
+        <label>Stock quantity <span class="ad-hint" style="display:inline">(how much stock you have — leave blank to skip quantity tracking; only In stock / Out of stock is shown)</span></label>
         <div id="pf_stockQty" class="pf-stock-qty"></div>
       </div>
       <div class="ad-field full">
@@ -1819,7 +1819,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       setTimeout(()=>{ if(!done){ done=true; resolve(false); } }, 9000);
     });
   }
-  const BROKEN_LINK_MSG = "Ye link seedha image nahi khol raha. Google Images ka search-result link ya Dropbox ka plain share link (?dl=0) kaam nahi karega — photo par right-click karke \"Copy image address\" se seedha .jpg/.png link lo, ya Dropbox link ke end mein ?dl=1 laga kar try karo.";
+  const BROKEN_LINK_MSG = "This link does not open an image directly. A Google Images result link or a plain Dropbox share link (?dl=0) will not work — right-click the photo and choose \"Copy image address\" to get a direct .jpg/.png link, or add ?dl=1 to the end of the Dropbox link and try again.";
 
   function renderTierRows(tiers){
     const el = document.querySelector("#pf_tiers");
@@ -2134,7 +2134,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     workingTiers.forEach(t=>{ minCounts[t.min] = (minCounts[t.min]||0)+1; });
     const dupeMins = Object.keys(minCounts).filter(m=>minCounts[m]>1);
     if(dupeMins.length){
-      alert(`Quantity-tier pricing mein ${dupeMins.length>1?"ye Min qty values":"ye Min qty"} ek se zyada baar hai: ${dupeMins.join(", ")}. Har row ka Min qty alag hona chahiye (jaise 1, 10, 20) — warna sirf aakhri wali price hi count hogi aur baaki ignore ho jaayengi. Pehle inhe thik kar lo.`);
+      alert(`In the quantity-tier pricing, ${dupeMins.length>1?"these Min qty values appear":"this Min qty appears"} more than once: ${dupeMins.join(", ")}. Each row needs a different Min qty (for example 1, 10, 20); otherwise only the last price counts and the others are ignored. Please fix this first.`);
       return;
     }
     const name = document.querySelector("#pf_name").value.trim();
@@ -2409,7 +2409,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       document.querySelector("#addBrandLink").value = b.link||"";
       document.querySelector("#addBrandDetails").value = b.details||"";
       document.querySelector("#addBrandBtn").textContent = "Save changes";
-      document.querySelector("#addBrandStatus").textContent = "Editing — logo badalna ho to nayi file chuno, warna purana rahega.";
+      document.querySelector("#addBrandStatus").textContent = "Editing — choose a new file to change the logo, otherwise the current one is kept.";
       document.querySelector("#addBrandName").focus();
     }));
   }
@@ -2420,7 +2420,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     const name = nameEl.value.trim(), file = fileEl.files && fileEl.files[0];
     const link = linkEl.value.trim(), details = detEl.value.trim();
     const editing = editingBrand >= 0 && (SETTINGS.trustedBrands||[])[editingBrand];
-    if(!name && !file && !editing){ status.textContent = "Brand ka naam ya logo daalo."; return; }
+    if(!name && !file && !editing){ status.textContent = "Enter the brand name or a logo."; return; }
     busy(addBrandBtn, true, "Saving…");
     try{
       let logo = editing ? (editing.logo||"") : "";
@@ -2472,7 +2472,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <input data-rl="${i}" value="${esc(r.link)}" placeholder="LinkedIn link (optional)">
         </div>
         <button type="button" class="ad-icon-btn danger" data-rdel="${i}" title="Remove review">🗑️</button>
-      </div>`).join("") : `<p class="ad-hint">Koi review nahi — website par default reviews dikhenge.</p>`;
+      </div>`).join("") : `<p class="ad-hint">No reviews yet — the website will show its default reviews.</p>`;
   }
   function drawHpFaqs(){
     const el = document.querySelector("#hpFaqList"); if(!el) return;
@@ -2484,7 +2484,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <textarea data-ha="${i}" rows="2" placeholder="Answer">${esc(f.a)}</textarea>
         </div>
         <button type="button" class="ad-icon-btn danger" data-hdel="${i}" title="Remove question">🗑️</button>
-      </div>`).join("") : `<p class="ad-hint">Koi question nahi — website par default FAQs dikhenge.</p>`;
+      </div>`).join("") : `<p class="ad-hint">No questions yet — the website will show its default FAQs.</p>`;
   }
   const hpList = document.querySelector("#hpFaqList");
   if(hpList){
@@ -2527,7 +2527,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     try{
       await BazDS.updateHomepage(cfg, SETTINGS.trustedBrands||[]);
       SETTINGS.homepage = cfg; renderHpAdmin();
-      st.textContent = ""; posToast("✅ Homepage settings save ho gayi");
+      st.textContent = ""; posToast("✅ Homepage settings saved");
     }catch(err){ st.textContent = err.message || "Could not save"; posToast(err.message || "Could not save", "error"); }
     finally{ busy(hpSave, false); }
   });
@@ -2884,7 +2884,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     const isSuper = document.querySelector("#uf_super").checked;
     const permissions = [...document.querySelectorAll("#uf_perms input:checked")].map(i=>i.value);
     if(!editingUserId){
-      if(rawLogin.includes("@") ? !/^\S+@\S+\.\S+$/.test(rawLogin) : !/^[a-z0-9._-]{3,30}$/.test(email)) return showErr("Username 3-30 characters ka ho (a-z, 0-9, . _ -), ya poora email likho.");
+      if(rawLogin.includes("@") ? !/^\S+@\S+\.\S+$/.test(rawLogin) : !/^[a-z0-9._-]{3,30}$/.test(email)) return showErr("The username must be 3–30 characters (a-z, 0-9, . _ -), or enter the full email address.");
       if(password.length < 6) return showErr("Password must be at least 6 characters.");
     }
     if(!isSuper && !permissions.length && !confirm("No sections are ticked — this user won't be able to open anything. Continue?")) return;
@@ -2910,8 +2910,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     const ov = document.createElement("div"); ov.id = "loginCardOverlay";
     ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
     ov.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)">
-      <h3 style="margin:0 0 6px">✅ User ban gaya</h3>
-      <p class="ad-hint" style="margin:0 0 10px">Ye details copy karke bhej do. Username se seedha login hoga. (Supabase me 'Confirm email' OFF hona chahiye, warna login nahi chalega.)</p>
+      <h3 style="margin:0 0 6px">✅ User created</h3>
+      <p class="ad-hint" style="margin:0 0 10px">Copy these details and share them. Login works directly with the username. ('Confirm email' must be OFF in Supabase, otherwise login will not work.)</p>
       <pre id="loginCardText" style="white-space:pre-wrap;background:#f4f6ef;border-radius:10px;padding:12px;font:inherit;font-size:14.5px;line-height:1.6;margin:0 0 12px;user-select:all"></pre>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary btn-sm" id="lcCopy" type="button">📋 Copy</button>
@@ -2923,7 +2923,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     ov.querySelector("#lcWa").href = "https://wa.me/?text=" + encodeURIComponent(text);
     ov.querySelector("#lcCopy").addEventListener("click", async e=>{
       try{ await navigator.clipboard.writeText(text); e.target.textContent = "✅ Copied"; }
-      catch(_){ const r = document.createRange(); r.selectNodeContents(ov.querySelector("#loginCardText")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); e.target.textContent = "Select ho gaya — Ctrl+C"; }
+      catch(_){ const r = document.createRange(); r.selectNodeContents(ov.querySelector("#loginCardText")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); e.target.textContent = "Selected — press Ctrl+C"; }
     });
     ov.querySelector("#lcClose").addEventListener("click", ()=>ov.remove());
     ov.addEventListener("click", e=>{ if(e.target===ov) ov.remove(); });
@@ -3122,7 +3122,7 @@ Simple Steel Bottle,Drinkware,Corporate,Client Gifting,,,10,50,299,Silver,Standa
       html += `<p class="ad-hint" style="color:#c0392b">${errors.length} row(s) will be skipped: ` +
         errors.map(e=>`row ${e.i+2} (${e.problems.join(", ")})`).join("; ") + `</p>`;
     }
-    if(noImg.length) html += `<p class="ad-hint" style="color:#9a5b00">${noImg.length} naya product bina image ka hai (${noImg.slice(0,6).map(x=>x.r.name).join(", ")}${noImg.length>6?"…":""}) — ye <b>Draft</b> me save honge, photo baad me Edit se daalo.</p>`;
+    if(noImg.length) html += `<p class="ad-hint" style="color:#9a5b00">${noImg.length} new product(s) have no image (${noImg.slice(0,6).map(x=>x.r.name).join(", ")}${noImg.length>6?"…":""}) — they will be saved as <b>Draft</b>; add a photo later via Edit.</p>`;
     el.innerHTML = html;
     runBtn.disabled = validCount === 0;
   }
@@ -3252,13 +3252,13 @@ Simple Steel Bottle,Drinkware,Corporate,Client Gifting,,,10,50,299,Silver,Standa
     const file = e.target.files[0]; if(!file) return;
     const reader = new FileReader();
     if(/\.(xlsx|xls)$/i.test(file.name)){
-      if(typeof XLSX === "undefined"){ alert("Excel reader load nahi hua — internet check karo ya CSV use karo."); return; }
+      if(typeof XLSX === "undefined"){ alert("The Excel reader could not be loaded — check your internet connection or use CSV."); return; }
       reader.onload = ()=>{
         try{
           const wb = XLSX.read(reader.result, {type:"array"});
           const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:""});
           bulkParsedRows = rows.map(normaliseRow).filter(r=>Object.values(r).some(v=>v!==""));
-        }catch(err){ alert("Excel file padh nahi paya: " + err.message); bulkParsedRows = []; }
+        }catch(err){ alert("Could not read the Excel file: " + err.message); bulkParsedRows = []; }
         renderBulkResults(bulkParsedRows);
       };
       reader.readAsArrayBuffer(file);
@@ -3343,7 +3343,7 @@ Simple Steel Bottle,Drinkware,Corporate,Client Gifting,,,10,50,299,Silver,Standa
           const raw = el.value; if(!raw.trim()){ setHint(el,""); return; }
           if(el.id==="pf_imgUrlInput"||el.id==="cf_imgUrlInput") { /* existing Dropbox/Google-link helper runs on its own button */ }
           const fixed = fixUrl(raw); if(fixed!==raw) el.value = fixed;
-          setHint(el, validUrl(el.value) ? "" : "Ye link sahi nahi lag raha — poora link daalo (jaise https://example.com/photo.jpg)");
+          setHint(el, validUrl(el.value) ? "" : "This link does not look valid — enter the full link (for example https://example.com/photo.jpg)");
         });
         el.addEventListener("input", ()=>setHint(el,""));
       }else{

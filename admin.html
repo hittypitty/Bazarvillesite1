@@ -19,7 +19,7 @@
     <p>Sign in to manage products, collections and site settings.</p>
     <div class="ad-field">
       <label>Username</label>
-      <input id="loginEmail" type="text" placeholder="Username ya email" autocomplete="username" autocapitalize="none">
+      <input id="loginEmail" type="text" placeholder="Username or email" autocomplete="username" autocapitalize="none">
     </div>
     <div class="ad-field">
       <label>Password</label>
@@ -300,7 +300,7 @@
       </div>
       <div class="ad-panel">
         <h3>Homepage sections — show / hide + FAQs</h3>
-        <p class="ad-hint">Front page ke kaun se sections dikhane hain — on/off karo. FAQ ke sawaal-jawab yahin se add, edit ya remove karo. (Brands neeche "Trusted by" me hain.)</p>
+        <p class="ad-hint">Choose which sections appear on the front page by switching them on or off. Add, edit or remove FAQ questions and answers here. (Brands are listed below under "Trusted by".)</p>
         <div class="ad-hp-toggles">
           <label class="ad-chip-check"><input type="checkbox" id="hpShowCollections"><span>Collections section</span></label>
           <label class="ad-chip-check"><input type="checkbox" id="hpShowTrusted"><span>Trusted by (brand logos)</span></label>
@@ -325,7 +325,7 @@
         <div class="ad-brand-add">
           <input id="addBrandName" placeholder="Brand name (e.g. Tata Steel)">
           <input id="addBrandLink" placeholder="Website link (optional, e.g. https://tata.com)">
-          <textarea id="addBrandDetails" rows="3" placeholder="Brand details (optional) — customer ko chip pe click karne par dikhega"></textarea>
+          <textarea id="addBrandDetails" rows="3" placeholder="Brand details (optional) — shown to the customer when they click the brand chip"></textarea>
           <input type="file" id="addBrandLogo" accept="image/*">
           <button class="btn btn-primary btn-sm" id="addBrandBtn" type="button">+ Add brand</button>
         </div>
@@ -370,7 +370,7 @@
     <div class="ad-modal-head"><h2>Bulk Upload Products (Excel / CSV)</h2><span class="ad-modal-close" id="closeBulkModal">✕</span></div>
     <div class="ad-modal-body">
       <p class="ad-hint">Upload a CSV to add or update many products at once. Rows with an existing product name are updated in place; new names create new products. <a href="#" id="bulkTemplateLink">Download a starter template</a> to see the exact column format.</p>
-      <p class="ad-hint"><b>Excel (.xlsx) ya CSV</b> dono chalte hain. Ek se zyada values ek cell me <code>|</code> se alag karo. Colours naam se likh sakte ho (<code>Black|Royal Blue</code>) ya <code>#hex:Naam</code>. <code>price</code> me ek hi rate likho, ya <code>price_tiers</code> me <code>20:399|50:349</code>. <code>stock_qty</code> me total (<code>40</code>) ya colour-wise (<code>Black:10|Red:5</code>). <code>print_options</code>: <code>No Print|Custom Print::50</code> (:: ke baad extra ₹). <code>details</code>: <code>Fabric:Cotton|GSM:240</code>. Bina image ka naya product <b>Draft</b> me save hota hai.</p>
+      <p class="ad-hint">Both <b>Excel (.xlsx) and CSV</b> work. Separate multiple values in one cell with <code>|</code>. Colours can be written by name (<code>Black|Royal Blue</code>) or as <code>#hex:Name</code>. Use a single rate in <code>price</code>, or <code>20:399|50:349</code> in <code>price_tiers</code>. <code>stock_qty</code> takes a total (<code>40</code>) or colour-wise values (<code>Black:10|Red:5</code>). <code>print_options</code>: <code>No Print|Custom Print::50</code> (the amount after :: is the extra ₹). <code>details</code>: <code>Fabric:Cotton|GSM:240</code>. A new product without an image is saved as a <b>Draft</b>.</p>
       <p class="ad-hint">Note: the <code>images</code> column is only used when creating a brand-new product; updating an existing product (matched by name) never changes its photos via CSV — edit photos from that product's own Edit screen.</p>
       <input type="file" id="bulkFileInput" accept=".csv,.xlsx,.xls">
       <div id="bulkResults" style="margin-top:16px"></div>
@@ -477,7 +477,7 @@
     <div class="ad-modal-head"><h2 id="userModalTitle">Add User</h2><span class="ad-modal-close" id="closeUserModal">✕</span></div>
     <div class="ad-modal-body">
       <div class="ad-field"><label>Full name</label><input id="uf_name" placeholder="e.g. Rahul Sharma"></div>
-      <div class="ad-field"><label>Username (login)</label><input id="uf_email" type="text" placeholder="e.g. rahul  (email bhi chalega)" autocomplete="off" autocapitalize="none" data-no-assist="1"></div>
+      <div class="ad-field"><label>Username (login)</label><input id="uf_email" type="text" placeholder="e.g. rahul  (email works too)" autocomplete="off" autocapitalize="none" data-no-assist="1"></div>
       <div class="ad-field" id="uf_passwordField"><label>Password</label><input id="uf_password" type="text" placeholder="At least 6 characters" autocomplete="new-password"></div>
       <label class="ad-user-super" id="uf_superRow"><input type="checkbox" id="uf_super"> <span><b>👑 Super Admin</b> — full access to everything, including Site Settings and Users &amp; Roles</span></label>
       <div id="uf_permsWrap">
@@ -537,7 +537,7 @@
 <script src="assets/data-store.js"></script>
 <script src="assets/script.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="assets/admin.js?v=20261216c"></script>
+<script src="assets/admin.js?v=20261216d"></script>
 <script src="assets/words-en.js"></script>
 <script src="assets/typing-assist.js"></script>
 </body></html>

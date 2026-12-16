@@ -302,7 +302,7 @@ const BazDS = (function(){
       const { purposes, occasions, custom_professions, homepage_questions, ...safeRow } = fullRow;
       const retry = await sb.from("settings").update(safeRow).eq("id",1);
       if(retry.error){ console.error("updateSettings:", retry.error.message); throw retry.error; }
-      const migrationErr = new Error("Baaki settings save ho gayi, lekin ye field save karne ke liye pehle zaroori migration (.sql file) Supabase SQL Editor me run karna hoga.");
+      const migrationErr = new Error("The other settings were saved, but to save this field you must first run the required migration (.sql file) in the Supabase SQL Editor.");
       migrationErr.migrationNeeded = true;
       throw migrationErr;
     }
@@ -318,7 +318,7 @@ const BazDS = (function(){
     const { error } = await sb.from("settings").update({ trusted_brands: payload }).eq("id",1);
     if(error){
       console.error("updateTrustedBrands:", error.message);
-      if(/trusted_brands/i.test(error.message)) throw new Error("Pehle supabase/add_360_view.sql Supabase SQL Editor me run karo, phir brands save honge.");
+      if(/trusted_brands/i.test(error.message)) throw new Error("First run supabase/add_360_view.sql in the Supabase SQL Editor; then brands can be saved.");
       throw error;
     }
     return true;
@@ -665,7 +665,7 @@ const BazDS = (function(){
     if(fields.paymentMethod) row.payment_method = fields.paymentMethod;
     if(fields.notes !== undefined) row.notes = fields.notes;
     const rp = await rpcCall(sb, "pos_update_bill", { p_id: id, p_items: fields.items, p_subtotal: fields.subtotal, p_name: row.customer_name, p_phone: row.customer_phone ?? "", p_pay: row.payment_method ?? null, p_notes: row.notes ?? "" });
-    if(!rp.error){ if(rp.data === false) throw new Error("Bill update nahi hua (bill nahi mila)."); return true; }
+    if(!rp.error){ if(rp.data === false) throw new Error("The bill was not updated (bill not found)."); return true; }
     if(!rpcMissing(rp.error)) throw rp.error;
     const { error } = await sb.from("orders").update(row).eq("id", id);
     if(error){ console.error("updatePosSale:", error.message); throw error; }
@@ -695,7 +695,7 @@ const BazDS = (function(){
   async function deletePosSale(id){
     const sb = getClient(); if(!sb) throw new Error("Supabase not configured");
     const rp = await rpcCall(sb, "pos_delete_bill", { p_id: id });
-    if(!rp.error){ if(rp.data === false) throw new Error("Bill nahi mila / delete nahi hua."); return true; }
+    if(!rp.error){ if(rp.data === false) throw new Error("Bill not found, or it was not deleted."); return true; }
     if(!rpcMissing(rp.error)) throw rp.error;
     const { error } = await sb.from("orders").delete().eq("id", id);
     if(error) throw error;

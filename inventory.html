@@ -619,8 +619,8 @@ body.paper-58 .pxscope #receipt{width:54mm}
     <div class="px-two"><label>Phone<input id="sPhone"></label><label>GSTIN<input id="sGstin" placeholder="optional"></label></div>
     <label>Footer message<input id="sFoot" placeholder="Thank you! Visit again."></label>
     <label>Paper<select id="sPaper"><option value="80">Thermal 80 mm</option><option value="58">Thermal 58 mm</option><option value="a4">A4 invoice</option></select></label>
-    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="sAuto" style="width:auto"> Sale ke baad receipt popup dikhao</label>
-    <p class="px-hint">Ye details sirf is device ke browser me save hoti hain.</p>
+    <label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="sAuto" style="width:auto"> Show the receipt popup after a sale</label>
+    <p class="px-hint">These details are saved only in this device's browser.</p>
   </div>
   <div class="px-sheet-foot"><button class="px-btn px-btn-primary px-btn-block" id="sSave">Save</button></div>
 </div></div>
@@ -642,8 +642,8 @@ body.paper-58 .pxscope #receipt{width:54mm}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="/assets/supabase-config.js"></script>
 <script>window.__POS_EMBED=true;</script>
-<script src="/assets/data-store.js?v=20261216b"></script>
-<script src="/assets/pos.js?v=20261216a"></script>
+<script src="/assets/data-store.js?v=20261216d"></script>
+<script src="/assets/pos.js?v=20261216d"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1349,7 +1349,7 @@ function vPosHist() {
   const tabs = histTabs("ret");
   const q = (S.bq || "").toLowerCase(), L = posBills().filter(o => !q || (billNo(o) + (o.customer_name || "") + (o.customer_phone || "") + (o.items || []).map(i => i.name).join(" ")).toLowerCase().includes(q));
   const tot = L.reduce((a, o) => a + num(o.subtotal), 0);
-  $("#page").innerHTML = head("Customer returns", "Customer ne bill ka saaman wapas kiya? Bill chuno → Return dabao → items shelf stock mein wapas jud jaate hain aur bill ka amount (refund) kam ho jaata hai.") + banner() + tabs +
+  $("#page").innerHTML = head("Customer returns", "Did a customer return items from a bill? Select the bill → press Return → the items go back into shelf stock and the bill amount (refund) is reduced.") + banner() + tabs +
     `<div class="tools"><input type="search" id="bq" placeholder="Search bill no., customer, product…" value="${esc(S.bq || "")}"><span class="mut">${L.length} bills · ${inr(tot)}</span></div>
     <div class="tw" style="max-height:calc(100vh - 290px)"><table><thead><tr><th>Bill</th><th>Date</th><th>Customer</th><th>Items</th><th>Payment</th><th class="n">Total</th><th></th></tr></thead><tbody>${L.slice(0, 300).map(o => `<tr><td><b>${esc(billNo(o))}</b></td><td>${dt(billDate(o))}</td><td>${esc(o.customer_name || o.customerName || "Walk-in")}<br><small class="mut">${esc(o.customer_phone || o.customerPhone || "")}</small></td><td>${(o.items || []).map(i => esc(i.name) + " ×" + i.qty).join(", ") || '<span class="mut">fully returned</span>'}</td><td>${esc(String(o.payment_method || o.paymentMethod || "").toUpperCase())}</td><td class="n"><b>${inr(o.subtotal)}</b>${/Return:/.test(o.notes || "") ? '<br><small class="outc">returned</small>' : ""}</td><td style="text-align:right;white-space:nowrap"><button class="btn sm" data-ret="${o.id}" ${(o.items || []).length ? "" : "disabled"}>Return</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No POS bills yet</td></tr>'}</tbody></table></div>`;
   $$("[data-hist]").forEach(b => b.onclick = () => { S.hist = b.dataset.hist; S.mtype = ""; vMoves(); });
