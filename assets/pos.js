@@ -115,10 +115,22 @@ function renderCats(){
     .concat(cats.map(c=>`<button data-c="${esc(c)}" class="${activeCat===c?"active":""}">${esc(c)}</button>`)).join("");
 }
 $("#cats").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; activeCat = b.dataset.c; renderCats(); renderGrid(); });
+/* SKU search: product SKU (or BZ-<id>) and every variant SKU (<sku>-<COLOUR>-<SIZE>, same format as Inventory) */
+const _slug = t => String(t||"").replace(/[^A-Za-z0-9]+/g,"").toUpperCase();
+function skuVariants(p){
+  const base = (p.sku && String(p.sku).trim()) || ("BZ-"+p.id), out = [{sku:base, color:"", size:""}];
+  const nm = h => (p.colorNames && p.colorNames[h]) || h;
+  let combos = Object.keys(p.colorStock||{}).filter(k=>k!=="_total").map(k=>{ const [c,sz] = k.split("|"); return {color:c||"", size:sz||""}; });
+  if(!combos.length){ const cs = p.colors||[], ss = (p.sizes||[]).filter(z=>z!=="Standard"); (cs.length?cs:[""]).forEach(c=>(ss.length?ss:[""]).forEach(z=>combos.push({color:c,size:z}))); }
+  combos.forEach(v=>{ if(v.color||v.size) out.push({sku: base+(v.color?"-"+_slug(nm(v.color)):"")+(v.size?"-"+_slug(v.size):""), color:v.color, size:v.size}); });
+  return out;
+}
+function skuMatch(p, q){ const qn = _slug(q); return qn.length>=2 && skuVariants(p).some(v=>_slug(v.sku).includes(qn)); }
+function exactSku(q){ const qn = _slug(q); if(!qn) return null; for(const p of PRODUCTS){ const v = skuVariants(p).find(v=>_slug(v.sku)===qn); if(v) return {p, v}; } return null; }
 function filtered(){
   const q = $("#search").value.trim().toLowerCase();
   return PRODUCTS.filter(p => (!activeCat || p.cat === activeCat) &&
-    (!q || (p.name||"").toLowerCase().includes(q) || (p.cat||"").toLowerCase().includes(q) || String(p.id).includes(q) || (p.brand||"").toLowerCase().includes(q)))
+    (!q || (p.name||"").toLowerCase().includes(q) || (p.cat||"").toLowerCase().includes(q) || String(p.id).includes(q) || (p.brand||"").toLowerCase().includes(q) || skuMatch(p,q)))
     .map((p,i)=>({p,i,s:stockTotal(p)})).sort((x,y)=>((y.s==null?-1:y.s)-(x.s==null?-1:x.s))||(x.i-y.i)).map(x=>x.p); /* highest stock first */
 }
 function renderGrid(){
@@ -135,18 +147,18 @@ function renderGrid(){
 }
 $("#search").addEventListener("input", renderGrid);
 $("#search").addEventListener("keydown", e => {
-  if(e.key === "Enter"){ const l = filtered(); if(l[0]){ openProduct(l[0]); } }
+  if(e.key === "Enter"){ const ex = exactSku(e.target.value.trim()); if(ex){ openProduct(ex.p, ex.v); return; } const l = filtered(); if(l[0]){ openProduct(l[0]); } }
   if(e.key === "Escape"){ e.target.value = ""; renderGrid(); }
 });
 $("#grid").addEventListener("click", e => { const b = e.target.closest(".px-prod"); if(!b) return; const p = PRODUCTS.find(x=>String(x.id)===b.dataset.id); if(p) openProduct(p); });
 
 /* ---------------- variant picker ---------------- */
-function openProduct(p){
+function openProduct(p, pre){
   const colors = p.colors||[], sizes = p.sizes||[], prints = p.printOptions||[];
   if(colors.length<=1 && sizes.length<=1){
     addLine(p, {color:colors[0]||"", size:sizes[0]||"", print:prints[0]?pName(prints[0]):"", extra:prints[0]?pExtra(prints[0]):0, qty:1}); return;
   }
-  vSel = {p, color:colors[0]||"", size:sizes[0]||"", pi:0, qty:1};
+  vSel = {p, color:(pre&&colors.includes(pre.color)?pre.color:colors[0])||"", size:(pre&&sizes.includes(pre.size)?pre.size:sizes[0])||"", pi:0, qty:1};
   $("#vName").textContent = p.name; $("#vAdd").textContent = "Add to bill"; renderVariant(); show("mVariant");
 }
 function openLineEdit(i){
