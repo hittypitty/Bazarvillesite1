@@ -171,6 +171,8 @@ tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background
 
 .tchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.tchip{border:1px solid var(--line2,#d9d9de);background:#fff;border-radius:999px;padding:3px 9px;font-size:11.5px;cursor:pointer;color:#444}.tchip.on{background:#0071e3;border-color:#0071e3;color:#fff}
 
+.kimg.dov{outline:2px dashed #0071e3;outline-offset:2px}.mainb{position:absolute;left:4px;bottom:4px;background:#0071e3;color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:6px;z-index:1}
+
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
 .pxscope{height:100%}
@@ -1118,7 +1120,13 @@ function prodForm(g) {
     $$("#" + I("tiers") + " [data-tm]").forEach(e => e.oninput = () => A.tiers[e.dataset.tm].min = e.value); $$("#" + I("tiers") + " [data-tp]").forEach(e => e.oninput = () => A.tiers[e.dataset.tp].price = e.value);
     $$("#" + I("tiers") + " [data-td]").forEach(e => e.onclick = () => { A.tiers.splice(e.dataset.td, 1); if (!A.tiers.length) A.tiers.push({ min: 1, price: "" }); drawTiers(); }); };
   const thumbs = (urls, attr) => urls.map((u, i) => `<span class="kimg"><img src="${esc(u)}"><button type="button" ${attr}="${i}">✕</button></span>`).join("");
-  const drawKeep = () => { $i("keep").innerHTML = thumbs(A.keep, "data-kd"); $$("#" + I("keep") + " [data-kd]").forEach(e => e.onclick = () => { A.keep.splice(e.dataset.kd, 1); drawKeep(); }); };
+  const srcOf = x => typeof x === "string" ? x : (x._u || (x._u = URL.createObjectURL(x)));
+  const sortable = (box, arr, redraw) => { let from = null; box.querySelectorAll(".kimg").forEach((el, i) => { el.draggable = true; el.title = "Drag to change order"; el.style.cursor = "grab";
+    el.ondragstart = e => { from = i; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", String(i)); } catch (_) {} el.style.opacity = ".4"; };
+    el.ondragend = () => { el.style.opacity = ""; box.querySelectorAll(".kimg").forEach(k => k.classList.remove("dov")); };
+    el.ondragover = e => { e.preventDefault(); el.classList.add("dov"); }; el.ondragleave = () => el.classList.remove("dov");
+    el.ondrop = e => { e.preventDefault(); if (from == null || from === i) return; const [m] = arr.splice(from, 1); arr.splice(i, 0, m); from = null; redraw(); }; }); };
+  const drawKeep = () => { $i("keep").innerHTML = A.keep.map((u, i) => `<span class="kimg">${i === 0 ? '<b class="mainb">Main</b>' : ""}<img src="${esc(srcOf(u))}"><button type="button" data-kd="${i}">✕</button></span>`).join("") + (A.keep.length > 1 ? '<div class="hint" style="width:100%;margin:2px 0 0">Drag photos to change their order — the first one is the main photo.</div>' : ""); $$("#" + I("keep") + " [data-kd]").forEach(e => e.onclick = () => { A.keep.splice(e.dataset.kd, 1); drawKeep(); }); sortable($i("keep"), A.keep, drawKeep); };
   const SZ = () => csv("sizes").filter(x => x && x !== "Standard");
   const szObj = ci => ci === "n" ? A.nosz : A.cols[ci].sz || (A.cols[ci].sz = {});
   const szBlock = (obj, ci, title = "Size-wise photos (optional) — photo of a particular size") => { const L = SZ(); if (!L.length) return ""; return `<details class="szph" style="width:100%" ${Object.keys(obj || {}).some(k => (obj[k].keep.length || obj[k].files.length)) ? "open" : ""}><summary>${title}</summary>${L.map((z, si) => { const e = (obj || {})[z] || { keep: [], files: [] }; return `<div class="szr"><b>${esc(z)}</b><input type="file" accept="image/*" multiple data-sf="${ci}:${si}"><div class="lrow"><input type="url" data-sl="${ci}:${si}" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" data-sla="${ci}:${si}">Add link</button></div>${e.keep.length ? `<div class="aprev">${e.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-sk="${ci}:${si}:${k}">✕</button></span>`).join("")}</div>` : ""}</div>`; }).join("")}</details>`; };
@@ -1129,6 +1137,7 @@ function prodForm(g) {
     $$(R + "[data-sk]").forEach(e => e.onclick = () => { const [ci, si, k] = e.dataset.sk.split(":"); szEnt(ci, si).keep.splice(k, 1); drawCols(); }); };
   const drawCols = () => { $i("cols").innerHTML = A.cols.map((c, i) => `<div class="crow"><input type="color" data-ch="${i}" value="${c.hex}" ${c.old ? "disabled" : ""}><input data-cn="${i}" value="${esc(c.name)}" placeholder="Colour name (e.g. Navy Blue)"><input type="file" accept="image/*" multiple data-cf="${i}"><button class="btn sm" type="button" data-cd="${i}">✕</button><div class="lrow" style="width:100%"><input type="url" data-cl="${i}" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" data-cla="${i}">Add link</button></div>${c.keep.length ? `<div class="aprev" style="width:100%">${c.keep.map((u, k) => `<span class="kimg"><img src="${esc(u)}"><button type="button" data-ck="${i}:${k}">✕</button></span>`).join("")}</div>` : ""}${szBlock(c.sz, i)}</div>`).join("") + (A.cols.length ? "" : `<div class="crow">${szBlock(A.nosz, "n", "Size-wise photos (this product has no colours)")}</div>`);
     bindSz();
+    $$("#" + I("cols") + " .aprev").forEach(bx => { const b = bx.querySelector("[data-ck]"); if (b) { const i = b.dataset.ck.split(":")[0]; sortable(bx, A.cols[i].keep, drawCols); } });
     $$("#" + I("cols") + " [data-ch]").forEach(e => e.onchange = () => { const old = A.cols[e.dataset.ch].hex; A.cols[e.dataset.ch].hex = e.value; Object.keys(A.stock).forEach(k => { if (k === old || k.startsWith(old + "|")) { A.stock[e.value + k.slice(old.length)] = A.stock[k]; delete A.stock[k]; } }); drawStock(); });
     $$("#" + I("cols") + " [data-cn]").forEach(e => { e.oninput = () => { A.cols[e.dataset.cn].name = e.value; }; e.onchange = drawStock; });
     $$("#" + I("cols") + " [data-cf]").forEach(e => e.onchange = () => { A.cols[e.dataset.cf].files = [...e.files]; });
@@ -1140,7 +1149,7 @@ function prodForm(g) {
   $i("cadd").onclick = () => { const pal = ["#111111", "#ffffff", "#1d4ed8", "#dc2626", "#16a34a", "#f59e0b", "#7c3aed", "#0891b2"]; let h = pal.find(x => !A.cols.some(c => c.hex.toLowerCase() === x)) || "#888888"; A.cols.push({ hex: h, name: "", keep: [], files: [] }); drawCols(); drawStock(); };
   $i("sizes").onchange = () => { drawStock(); drawCols(); };
   $i("ladd").onclick = async e => { const u = await resolveImgLink($i("lnk").value, e.target); if (u) { A.keep.push(u); $i("lnk").value = ""; drawKeep(); } };
-  $i("img").onchange = e => { A.imgs = [...e.target.files]; $i("prev").innerHTML = A.imgs.map(f => `<img src="${URL.createObjectURL(f)}">`).join(""); };
+  $i("img").onchange = e => { A.keep.push(...e.target.files); e.target.value = ""; drawKeep(); };
   drawTiers(); drawKeep(); drawCols(); drawStock();
   if (EDIT) { const cnt = () => { $("#c_mt").textContent = `${$("#e_mt").value.length}/60`; $("#c_md").textContent = `${$("#e_md").value.length}/160`; }; $("#e_mt").oninput = $("#e_md").oninput = cnt; cnt();
     $("#e_del").onclick = async () => { if (!confirm(`Delete "${g.name}" permanently?\n\nIt disappears from the website, POS and inventory. Past bills keep their text. This cannot be undone.`)) return; $("#e_del").disabled = true; try { await deleteProduct(g.id); closeModal(); closeDrawer && closeDrawer(); toast("Product deleted"); await reload(); } catch (e) { toast(e.message, true); $("#e_del").disabled = false; } }; }
@@ -1152,8 +1161,8 @@ function prodForm(g) {
     const moq = Math.max(1, num(v("moq")) || 1), tiers = A.tiers.filter(t => num(t.min) > 0 && t.price !== "").map(t => ({ min: num(t.min), price: num(t.price) })).sort((a, b) => a.min - b.min);
     const pubB = $i("pubb").checked, pubP = $i("pubp").checked; $i("go").disabled = true;
     try {
-      if (A.imgs.length || A.cols.some(c => c.files.length || Object.values(c.sz || {}).some(e => e.files.length)) || Object.values(A.nosz || {}).some(e => e.files.length)) toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
-      const images = A.keep.slice(); for (const f of A.imgs) images.push(await up(f));
+      if (A.keep.some(x => typeof x !== "string") || A.cols.some(c => c.files.length || Object.values(c.sz || {}).some(e => e.files.length)) || Object.values(A.nosz || {}).some(e => e.files.length)) toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
+      const images = []; for (const x of A.keep) images.push(typeof x === "string" ? x : await up(x));
       const map = {}, cn = {}, SZL = SZ(), upSz = async (hex, o) => { for (const z of SZL) { const e = (o || {})[z]; if (!e) continue; const u = e.keep.slice(); for (const f of e.files) u.push(await up(f)); if (u.length) map[hex + "|" + z] = u; } };
       for (const c of A.cols) { cn[c.hex] = tc(c.name.trim()); const u = c.keep.slice(); for (const f of c.files) u.push(await up(f)); if (u.length) map[c.hex] = u; await upSz(c.hex, c.sz); }
       if (!A.cols.length) await upSz("", A.nosz);
