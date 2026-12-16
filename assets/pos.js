@@ -71,9 +71,21 @@ function netState(){ const n = $("#net"); n.textContent = navigator.onLine ? "�
 
 /* ---------------- products ---------------- */
 const isPos = o => o.source === "pos" || String(o.ref||"").startsWith("BZP-");
+/* Held bills reserve stock: available = on hand − held. p.colorStock always stays the physical on-hand count (it is what checkout saves). */
+let heldMap = {};
+function rebuildHeld(){
+  heldMap = {};
+  (holds||[]).forEach(h => (Array.isArray(h.items)?h.items:[]).forEach(l => {
+    const p = PRODUCTS.find(x=>String(x.id)===String(l.productId)); if(!p) return;
+    const k = stockKey(p, l.color, l.size); if(!k) return;
+    const hk = p.id+"::"+k; heldMap[hk] = (heldMap[hk]||0) + (Number(l.qty)||0);
+  }));
+}
+const heldOf = (p,k) => heldMap[p.id+"::"+k] || 0;
+function heldTotal(p){ let n=0; const pre=p.id+"::"; for(const k in heldMap) if(k.startsWith(pre)) n+=heldMap[k]; return n; }
 function stockTotal(p){
   const v = Object.values(p.colorStock||{}).filter(x=>x!=null && !isNaN(x)).map(Number);
-  return v.length ? v.reduce((a,b)=>a+b,0) : null;
+  return v.length ? Math.max(0, v.reduce((a,b)=>a+b,0) - heldTotal(p)) : null;
 }
 /* colorStock keys: "<colour>" (colour-wise), "<colour>|<size>" (size-wise), "_total" (single number) */
 function hasSizeKeys(cs, color){ return !!color && Object.keys(cs).some(k=>k.startsWith(color+"|")); }
@@ -83,11 +95,11 @@ function stockKey(p, color, size){
   if(hasSizeKeys(cs, color)) return null;                       // this colour is tracked size-wise, this size isn't set
   return (color && cs[color]!=null) ? color : (cs._total!=null ? "_total" : null);
 }
-function stockLeft(p, color, size){ const k = stockKey(p, color, size); return k ? Number(p.colorStock[k]) : null; }
+function stockLeft(p, color, size){ const k = stockKey(p, color, size); return k ? Math.max(0, Number(p.colorStock[k]) - heldOf(p,k)) : null; }
 function colourLeft(p, color){
   const cs = p.colorStock||{}; let n = null;
-  for(const [k,v] of Object.entries(cs)){ if((k===color || k.startsWith(color+"|")) && v!=null && !isNaN(v)){ n = (n||0) + Number(v); } }
-  return n!=null ? n : (cs._total!=null ? Number(cs._total) : null);
+  for(const [k,v] of Object.entries(cs)){ if((k===color || k.startsWith(color+"|")) && v!=null && !isNaN(v)){ n = (n||0) + Math.max(0, Number(v) - heldOf(p,k)); } }
+  return n!=null ? n : (cs._total!=null ? Math.max(0, Number(cs._total) - heldOf(p,"_total")) : null);
 }
 function isOut(p){ const t = stockTotal(p); return p.stock === false || (t!=null && t<=0); }
 function deductStock(p, color, qty, size){
@@ -370,8 +382,9 @@ async function refreshOrders(){
 
 /* ---------------- hold / recall ---------------- */
 async function refreshHolds(){
-  holds = await BazDS.getPosHolds().catch(()=>[]);
+  holds = await BazDS.getPosHolds().catch(()=>[]); rebuildHeld();
   const c = $("#holdsCount"); c.textContent = holds.length; c.hidden = !holds.length;
+  if($("#grid") && PRODUCTS.length) renderGrid();
 }
 $("#btnHold").addEventListener("click", holdSale);
 async function holdSale(){
@@ -467,7 +480,7 @@ async function completeSale(){
     const add = (it, sgn) => { const k = it.productId+"|"+(it.color||"")+"|"+(it.size||""); delta[k] = (delta[k]||0) + sgn*it.qty; };
     (Array.isArray(old.items)?old.items:[]).forEach(i=>add(i,-1)); rec.items.forEach(i=>add(i,1));
     for(const [k,d] of Object.entries(delta)){ if(!d) continue; const [pid,color,size] = k.split("|"); const p = PRODUCTS.find(x=>String(x.id)===pid); if(deductStock(p, color, d, size)) touched.add(p); }
-  } else if(atomic){ try{ PRODUCTS = await BazDS.getProducts(); }catch(e){ console.error(e); } }
+  } else if(atomic){ try{ PRODUCTS = await BazDS.getProducts(); rebuildHeld(); }catch(e){ console.error(e); } }
   else for(const l of cart){ const p = PRODUCTS.find(x=>x.id===l.productId); if(deductStock(p, l.color, l.qty, l.size)) touched.add(p); }
   let warn = false;
   for(const p of touched){ try{ if(!(await BazDS.posSetStock(p))) warn = true; }catch(e){ warn = true; console.error(e); } }
@@ -618,7 +631,7 @@ async function refreshProducts(manual){
   const b = $("#btnRefresh"); if(b) b.classList.add("spin");
   try{
     const fresh = await BazDS.getProducts();
-    if(fresh && fresh.length){ PRODUCTS = fresh; renderCats(); renderGrid(); if(typeof totals==="function") totals(); if(manual) toast("✓ POS updated","ok"); }
+    if(fresh && fresh.length){ PRODUCTS = fresh; await refreshHolds(); renderCats(); renderGrid(); if(typeof totals==="function") totals(); if(manual) toast("✓ POS updated","ok"); }
     else if(manual) toast("Could not load products","err");
   }catch(e){ console.error(e); if(manual) toast("Refresh failed — check your internet connection","err"); }
   finally{ __refBusy = false; if(b) b.classList.remove("spin"); }
