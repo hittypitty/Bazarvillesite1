@@ -169,6 +169,8 @@ tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background
 
 .hld{display:block;font-size:11px;font-weight:600;color:#b45309;margin-top:2px}
 
+.tchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.tchip{border:1px solid var(--line2,#d9d9de);background:#fff;border-radius:999px;padding:3px 9px;font-size:11.5px;cursor:pointer;color:#444}.tchip.on{background:#0071e3;border-color:#0071e3;color:#fff}
+
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
 .pxscope{height:100%}
@@ -690,6 +692,81 @@ function csvDownload(name, rows) { const e2 = v => { v = String(v ?? ""); return
 function csvParse(t) { const rows = []; let r = [], f = "", q = false; t = t.replace(/^﻿/, ""); for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i+1] === "\n") i++; r.push(f); f = ""; if (r.some(x => x !== "")) rows.push(r); r = []; } else f += c; } r.push(f); if (r.some(x => x !== "")) rows.push(r); return rows; }
 
 const tc = s => (window.BazDS && BazDS.titleCase) ? BazDS.titleCase(s) : s; /* First Letter Capital rule for names */
+/* Auto category + tag suggestions (ported from the website admin) */
+  const CATEGORY_PRESETS = [
+    "Corporate Gifts & Hampers","Bottles & Drinkware","Diaries & Stationery","Pens & Writing Instruments",
+    "Apparel & Clothing","Bags & Travel Accessories","Electronics & Gadgets","Keychains & Accessories",
+    "Awards & Trophies","ID Cards, Lanyards & Badges","Wristbands & Event Merchandise",
+    "Printing & Marketing Materials","Stickers & Labels","Packaging & Boxes","Signage & Display Products",
+    "Office & Desk Accessories","Home & Lifestyle Gifts","Promotional Merchandise"
+  ];
+  // Suggestions: category -> [professions, purposes, occasions]. Only values
+  // that actually exist as checkboxes get ticked, so renamed/removed tags are ignored.
+  const TAG_MAP = {
+    "Corporate Gifts & Hampers":[["Corporate","Finance","IT / Tech","Hospitality"],["Client Gifts","Employee / Staff Gifts","Festive Gifting","Welcome / Gift Kits","Team / Group Gifting"],["Diwali","New Year","Company Anniversary","Corporate Events","Employee Recognition & Awards"]],
+    "Bottles & Drinkware":[["Corporate","IT / Tech","Education","Healthcare","Manufacturing"],["Employee / Staff Gifts","Office & Workplace","Travel / Utility Gifting","Marketing & Promotion"],["New Year","Corporate Events","Employee Joining / Onboarding"]],
+    "Diaries & Stationery":[["Corporate","Education","Finance","IT / Tech"],["Client Gifts","Office & Workplace","Onboarding / Joining Kits","Conferences / Seminars / Workshops"],["New Year","Diwali","Employee Joining / Onboarding","Conferences & Exhibitions"]],
+    "Pens & Writing Instruments":[["Corporate","Education","Finance","Retail"],["Client Gifts","Office & Workplace","Marketing & Promotion","Conferences / Seminars / Workshops"],["Conferences & Exhibitions","Client / Dealer Meets","New Year"]],
+    "Apparel & Clothing":[["Corporate","Hospitality","Manufacturing","Retail","Education","Healthcare"],["Branding & Corporate Identity","Team / Group Gifting","Employee / Staff Gifts","Onboarding / Joining Kits"],["Annual Day","Team Outings & Celebrations","Employee Joining / Onboarding","Corporate Events"]],
+    "Bags & Travel Accessories":[["Corporate","IT / Tech","Education","Hospitality"],["Travel / Utility Gifting","Conferences / Seminars / Workshops","Onboarding / Joining Kits","Client Gifts"],["Conferences & Exhibitions","Employee Joining / Onboarding","Diwali","New Year"]],
+    "Electronics & Gadgets":[["IT / Tech","Corporate","Finance","Retail"],["Client Gifts","Awards & Recognition","Employee Appreciation","Festive Gifting"],["Diwali","New Year","Employee Recognition & Awards","Product Launch"]],
+    "Keychains & Accessories":[["Corporate","Retail","Hospitality","Education"],["Marketing & Promotion","Branding & Corporate Identity","Dealer / Distributor Gifts","Team / Group Gifting"],["Corporate Events","Conferences & Exhibitions","Independence Day","Team Outings & Celebrations"]],
+    "Awards & Trophies":[["Corporate","Education","Healthcare","Manufacturing","Finance","Hospitality"],["Awards & Recognition","Employee Appreciation","Corporate Events"],["Annual Day","Employee Recognition & Awards","Company Anniversary","Employee Farewell","Republic Day","Independence Day"]],
+    "ID Cards, Lanyards & Badges":[["Corporate","Education","Healthcare","IT / Tech","Manufacturing","Hospitality"],["Office & Workplace","Onboarding / Joining Kits","Conferences / Seminars / Workshops","Branding & Corporate Identity"],["Employee Joining / Onboarding","Conferences & Exhibitions","Corporate Events"]],
+    "Wristbands & Event Merchandise":[["Hospitality","Education","Corporate","Retail"],["Corporate Events","Marketing & Promotion","Conferences / Seminars / Workshops","Team / Group Gifting"],["Corporate Events","Conferences & Exhibitions","Annual Day","Team Outings & Celebrations","Product Launch"]],
+    "Printing & Marketing Materials":[["Retail","Corporate","Finance","Hospitality","Education"],["Marketing & Promotion","Branding & Corporate Identity","Dealer / Distributor Gifts"],["Product Launch","Conferences & Exhibitions","Client / Dealer Meets"]],
+    "Stickers & Labels":[["Retail","Manufacturing","Corporate"],["Marketing & Promotion","Branding & Corporate Identity"],["Product Launch","Corporate Events"]],
+    "Packaging & Boxes":[["Retail","Manufacturing","Hospitality","Corporate"],["Branding & Corporate Identity","Marketing & Promotion","Festive Gifting","Welcome / Gift Kits"],["Diwali","Product Launch","New Year"]],
+    "Signage & Display Products":[["Retail","Hospitality","Corporate","Healthcare","Education"],["Branding & Corporate Identity","Marketing & Promotion","Office & Workplace"],["Product Launch","Conferences & Exhibitions","Company Anniversary"]],
+    "Office & Desk Accessories":[["Corporate","IT / Tech","Finance","Education"],["Office & Workplace","Employee / Staff Gifts","Onboarding / Joining Kits","Client Gifts"],["Employee Joining / Onboarding","New Year","Diwali"]],
+    "Home & Lifestyle Gifts":[["Corporate","Hospitality","Retail"],["Festive Gifting","Client Gifts","Employee Appreciation","Welcome / Gift Kits"],["Diwali","New Year","Holi","Raksha Bandhan","Christmas","Eid","Employee Farewell"]],
+    "Promotional Merchandise":[["Retail","Corporate","Education","Hospitality"],["Marketing & Promotion","Branding & Corporate Identity","Conferences / Seminars / Workshops","Dealer / Distributor Gifts"],["Corporate Events","Conferences & Exhibitions","Product Launch","Independence Day","Republic Day"]]
+  };
+  // Words in the product name that add to / sharpen the suggestion.
+  const NAME_TAGS = [
+    [/diwali|deepavali/i,[null,null,["Diwali"]]], [/christmas|xmas/i,[null,null,["Christmas"]]], [/\beid\b/i,[null,null,["Eid"]]],
+    [/\bholi\b/i,[null,null,["Holi"]]], [/rakhi|raksha/i,[null,null,["Raksha Bandhan"]]], [/new year/i,[null,null,["New Year"]]],
+    [/independence/i,[null,null,["Independence Day"]]], [/republic/i,[null,null,["Republic Day"]]],
+    [/doctor|medical|hospital|clinic|stethoscope|nurse|pharma/i,[["Healthcare"],null,null]],
+    [/school|student|teacher|college|university|campus/i,[["Education"],null,null]],
+    [/laptop|usb|pen ?drive|power ?bank|wireless|bluetooth|tech|smart/i,[["IT / Tech"],null,null]],
+    [/hotel|restaurant|cafe|chef|apron/i,[["Hospitality"],null,null]],
+    [/award|trophy|medal|plaque|memento|shield/i,[null,["Awards & Recognition"],["Employee Recognition & Awards"]]],
+    [/welcome|joining|onboard/i,[null,["Onboarding / Joining Kits","Welcome / Gift Kits"],["Employee Joining / Onboarding"]]],
+    [/hamper|gift ?set|combo|kit/i,[null,["Festive Gifting","Client Gifts"],null]]
+  ];
+  // Product-name words that pick a category when none is chosen yet.
+  const NAME_CATEGORY = [
+    [/pen ?drive|power ?bank|speaker|earbud|earphone|headphone|charger|usb|bluetooth|smart ?watch|gadget|cable/i,"Electronics & Gadgets"],
+    [/\bpens?\b|ball ?point|roller ?ball|fountain|highlighter|marker/i,"Pens & Writing Instruments"],
+    [/diary|notebook|planner|journal|notepad|stationery/i,"Diaries & Stationery"],
+    [/bottle|tumbler|sipper|flask|\bmug|cup\b|drinkware|glass/i,"Bottles & Drinkware"],
+    [/t-?shirt|polo|hoodie|jacket|\bcap\b|apparel|uniform|apron|sweatshirt|shirt/i,"Apparel & Clothing"],
+    [/backpack|\bbag\b|tote|wallet|luggage|trolley|pouch|laptop sleeve/i,"Bags & Travel Accessories"],
+    [/key ?chain|key ?ring/i,"Keychains & Accessories"],
+    [/trophy|award|medal|plaque|memento|shield/i,"Awards & Trophies"],
+    [/lanyard|badge|id ?card/i,"ID Cards, Lanyards & Badges"],
+    [/wristband|wrist band/i,"Wristbands & Event Merchandise"],
+    [/brochure|flyer|visiting card|poster|banner|catalog|leaflet/i,"Printing & Marketing Materials"],
+    [/sticker|label/i,"Stickers & Labels"],
+    [/\bbox\b|packaging|carton|packing/i,"Packaging & Boxes"],
+    [/standee|signage|display|flag|hoarding/i,"Signage & Display Products"],
+    [/desk|organi[sz]er|mouse ?pad|calendar|paper ?weight|stand\b/i,"Office & Desk Accessories"],
+    [/lamp|plant|candle|cushion|decor|home|photo ?frame/i,"Home & Lifestyle Gifts"],
+    [/hamper|gift ?set|combo|gift/i,"Corporate Gifts & Hampers"]
+  ];
+  function suggestCategory(name){
+    for(const [re,cat] of NAME_CATEGORY) if(re.test(name||"")) return cat;
+    return "";
+  }
+  function suggestTags(cat, name){
+    const out = {prof:new Set(), purp:new Set(), occ:new Set()};
+    const base = TAG_MAP[cat];
+    if(base){ base[0].forEach(v=>out.prof.add(v)); base[1].forEach(v=>out.purp.add(v)); base[2].forEach(v=>out.occ.add(v)); }
+    NAME_TAGS.forEach(([re,[a,b,c]])=>{ if(re.test(name||"")){ (a||[]).forEach(v=>out.prof.add(v)); (b||[]).forEach(v=>out.purp.add(v)); (c||[]).forEach(v=>out.occ.add(v)); } });
+    return out;
+  }
+const COLOR_PRESETS = [["Black","#111111"],["White","#ffffff"],["Grey","#808080"],["Silver","#c0c0c0"],["Navy Blue","#1f2a5a"],["Royal Blue","#1d4ed8"],["Sky Blue","#38bdf8"],["Teal","#0d9488"],["Green","#16a34a"],["Olive Green","#6b7a2a"],["Bottle Green","#14532d"],["Yellow","#facc15"],["Orange","#f97316"],["Red","#dc2626"],["Maroon","#7f1d1d"],["Pink","#ec4899"],["Purple","#7c3aed"],["Brown","#6b4423"],["Beige","#d9c7a3"],["Gold","#d4af37"],["Copper","#b87333"],["Rose Gold","#b76e79"],["Neon Green","#c6f000"],["Transparent","#e5e7eb"]];
 
 /* =====================================================================
    DATA — the website's `products` table is the single source of truth.
@@ -1000,7 +1077,7 @@ function prodForm(g) {
     <div class="sect"><h4>Photos &amp; variants</h4><div class="fg">
     <div class="full"><label>Photos (first one is the main photo)</label><div id="${I("keep")}" class="aprev"></div><input id="${I("img")}" type="file" accept="image/*" multiple><div id="${I("prev")}" class="aprev"></div>
       <div class="lrow"><input id="${I("lnk")}" type="url" placeholder="…or paste a Dropbox / image link"><button class="btn sm" type="button" id="${I("ladd")}">Add link</button></div></div>
-    <div class="full"><label>Colours (optional) — each can have its own photos</label><div id="${I("cols")}"></div><button class="btn sm" type="button" id="${I("cadd")}">+ Add colour</button>${EDIT ? '<div class="hint" style="margin:6px 0 0">Removing a colour hides its stock from this module.</div>' : ""}</div>
+    <div class="full"><label>Colours (optional) — each can have its own photos</label><div class="lrow"><select id="${I("cpre")}"><option value="">Select a colour…</option>${COLOR_PRESETS.map(([n, h]) => `<option value="${h}">● ${n}</option>`).join("")}</select><button class="btn sm" type="button" id="${I("cadd")}">+ Custom colour</button></div><div id="${I("cols")}"></div>${EDIT ? '<div class="hint" style="margin:6px 0 0">Removing a colour hides its stock from this module.</div>' : ""}</div>
     ${inp("sizes", "Sizes (comma separated)", lst(sz0), 'placeholder="S, M, L, XL"')}${inp("print", "Print options (comma separated)", lst(p.printOptions), 'placeholder="Screen print, Embroidery"')}</div></div>
     <div class="sect"><h4>Stock alerts</h4><div class="fg">
     ${EDIT ? "" : `<div class="full"><label>Opening stock</label><div id="${I("stock")}"></div></div>`}
@@ -1019,6 +1096,21 @@ function prodForm(g) {
     `${EDIT ? `<button class="btn dng" id="e_del" style="margin-right:auto">Delete product</button>` : ""}<button class="btn" data-closem>Cancel</button><button class="btn pri" id="${I("go")}">${EDIT ? "Save changes" : "Save product"}</button>`, true);
   catBind(I("cat")); if (!EDIT) { const s = $i("cat"), o = document.createElement("option"); o.value = ""; o.textContent = "— Select category —"; s.insertBefore(o, s.firstChild); s.value = ""; }
   $i("pubb").onchange = () => { $i("web").hidden = !$i("pubb").checked; };
+  /* ✨ Auto-select category & tags from the product name (same logic as the website admin) */
+  { let catTouched = EDIT && !!p.cat && p.cat !== "Uncategorised", tagTouched = EDIT && ((p.professions || []).length || (p.purposes || []).length || (p.occasions || []).length) > 0, tmr;
+    const cs = $i("cat"), TAGS = { prof: 0, purp: 1, occ: 2 }, uni = n => [...new Set(Object.values(TAG_MAP).flatMap(v => v[n]))].sort();
+    const setCsv = (k, arr) => { const el = $i(k); el.value = arr.join(", "); drawChips(k); };
+    const drawChips = k => { const box = $i(k + "_ch"), cur = csv(k).map(x => x.toLowerCase()); box.innerHTML = uni(TAGS[k]).map(o => `<button type="button" class="tchip ${cur.includes(o.toLowerCase()) ? "on" : ""}" data-t="${esc(o)}">${esc(o)}</button>`).join(""); box.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tagTouched = true; const a = csv(k), i = a.findIndex(x => x.toLowerCase() === b.dataset.t.toLowerCase()); if (i >= 0) a.splice(i, 1); else a.push(b.dataset.t); $i(k).value = a.join(", "); drawChips(k); note("Tags chosen by you"); }); };
+    const note = t => { const n = $i("tagnote"); if (n) n.textContent = t; };
+    Object.keys(TAGS).forEach(k => { const el = $i(k); el.parentElement.insertAdjacentHTML("beforeend", `<div class="tchips" id="${I(k + "_ch")}"></div>`); el.oninput = () => { tagTouched = true; drawChips(k); }; drawChips(k); });
+    $i("prof").closest(".fg").insertAdjacentHTML("afterbegin", `<div class="full hint" id="${I("tagnote")}" style="margin:0">Tap to select. Tags are auto-picked from the product name &amp; category.</div>`);
+    const run = () => { const name = $i("name").value; if (!catTouched) { const g = suggestCategory(name); if (g) { if (![...cs.options].some(o => o.value === g || o.text === g)) { const o = document.createElement("option"); o.value = o.textContent = g; cs.insertBefore(o, cs.querySelector('[value="__new"]')); } cs.value = g; } }
+      if (tagTouched) return; const cat = cs.value === "__new" ? "" : cs.value, t = suggestTags(cat, name); if (!t.prof.size && !t.purp.size && !t.occ.size) return;
+      setCsv("prof", [...t.prof]); setCsv("purp", [...t.purp]); setCsv("occ", [...t.occ]); note("✨ " + (t.prof.size + t.purp.size + t.occ.size) + " tags auto-selected from name & category — tap to change"); };
+    $i("name").addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(run, 350); });
+    cs.addEventListener("change", () => { catTouched = true; run(); });
+    if (!EDIT) run(); }
+
   const sizesNow = () => csv("sizes").filter(x => x.toLowerCase() !== "standard");
   const stockKeys = () => { const sz = sizesNow(), out = []; if (!A.cols.length) return [["_total", "Total quantity"]]; A.cols.forEach(c => { if (sz.length > 1) sz.forEach(s => out.push([c.hex + "|" + s, (c.name || c.hex) + " / " + s])); else out.push([c.hex, c.name || c.hex]); }); return out; };
   let lastSig = ""; const drawStock = () => { if (EDIT) return; const sig = JSON.stringify(stockKeys()); if (sig === lastSig) return; lastSig = sig; $i("stock").innerHTML = `<div class="stg">${stockKeys().map(([k, l]) => `<label><span>${esc(l)}</span><input type="number" min="0" data-sk="${esc(k)}" value="${A.stock[k] != null ? A.stock[k] : ""}" placeholder="0"></label>`).join("")}</div>`; $$("#" + I("stock") + " [data-sk]").forEach(i => i.oninput = () => { A.stock[i.dataset.sk] = i.value; }); };
@@ -1044,6 +1136,7 @@ function prodForm(g) {
     $$("#" + I("cols") + " [data-ck]").forEach(e => e.onclick = () => { const [i, k] = e.dataset.ck.split(":"); A.cols[i].keep.splice(k, 1); drawCols(); });
     $$("#" + I("cols") + " [data-cd]").forEach(e => e.onclick = () => { A.cols.splice(e.dataset.cd, 1); drawCols(); drawStock(); }); };
   $i("tadd").onclick = () => { A.tiers.push({ min: "", price: "" }); drawTiers(); };
+  $i("cpre").onchange = e => { const h = e.target.value; if (!h) return; const n = (COLOR_PRESETS.find(x => x[1] === h) || [""])[0]; if (!A.cols.some(c => c.hex.toLowerCase() === h)) { A.cols.push({ hex: h, name: n, keep: [], files: [] }); drawCols(); drawStock(); } else toast(n + " is already added", true); e.target.value = ""; };
   $i("cadd").onclick = () => { const pal = ["#111111", "#ffffff", "#1d4ed8", "#dc2626", "#16a34a", "#f59e0b", "#7c3aed", "#0891b2"]; let h = pal.find(x => !A.cols.some(c => c.hex.toLowerCase() === x)) || "#888888"; A.cols.push({ hex: h, name: "", keep: [], files: [] }); drawCols(); drawStock(); };
   $i("sizes").onchange = () => { drawStock(); drawCols(); };
   $i("ladd").onclick = async e => { const u = await resolveImgLink($i("lnk").value, e.target); if (u) { A.keep.push(u); $i("lnk").value = ""; drawKeep(); } };
