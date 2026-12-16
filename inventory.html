@@ -635,7 +635,7 @@ body.paper-58 .pxscope #receipt{width:54mm}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="/assets/supabase-config.js"></script>
 <script>window.__POS_EMBED=true;</script>
-<script src="/assets/data-store.js?v=20261210b"></script>
+<script src="/assets/data-store.js?v=20261216b"></script>
 <script src="/assets/pos.js?v=20261216a"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -679,6 +679,8 @@ function closeDrawer() { $("#drawer").classList.remove("on"); }
 document.addEventListener("click", e => { if (e.target.closest("[data-closem]")) closeModal(); if (e.target.closest("[data-closed]")) closeDrawer(); });
 function csvDownload(name, rows) { const e2 = v => { v = String(v ?? ""); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }; const blob = new Blob(["﻿" + rows.map(r => r.map(e2).join(",")).join("\n")], { type: "text/csv" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function csvParse(t) { const rows = []; let r = [], f = "", q = false; t = t.replace(/^﻿/, ""); for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i+1] === "\n") i++; r.push(f); f = ""; if (r.some(x => x !== "")) rows.push(r); r = []; } else f += c; } r.push(f); if (r.some(x => x !== "")) rows.push(r); return rows; }
+
+const tc = s => (window.BazDS && BazDS.titleCase) ? BazDS.titleCase(s) : s; /* First Letter Capital rule for names */
 
 /* =====================================================================
    DATA — the website's `products` table is the single source of truth.
@@ -1035,9 +1037,9 @@ function prodForm(g) {
       if (A.imgs.length || A.cols.some(c => c.files.length || Object.values(c.sz || {}).some(e => e.files.length)) || Object.values(A.nosz || {}).some(e => e.files.length)) toast("Uploading photos…"); const up = f => BazDS.uploadImage(f, "products");
       const images = A.keep.slice(); for (const f of A.imgs) images.push(await up(f));
       const map = {}, cn = {}, SZL = SZ(), upSz = async (hex, o) => { for (const z of SZL) { const e = (o || {})[z]; if (!e) continue; const u = e.keep.slice(); for (const f of e.files) u.push(await up(f)); if (u.length) map[hex + "|" + z] = u; } };
-      for (const c of A.cols) { cn[c.hex] = c.name.trim(); const u = c.keep.slice(); for (const f of c.files) u.push(await up(f)); if (u.length) map[c.hex] = u; await upSz(c.hex, c.sz); }
+      for (const c of A.cols) { cn[c.hex] = tc(c.name.trim()); const u = c.keep.slice(); for (const f of c.files) u.push(await up(f)); if (u.length) map[c.hex] = u; await upSz(c.hex, c.sz); }
       if (!A.cols.length) await upSz("", A.nosz);
-      const sz = csv("sizes"), common = { name: v("name"), sku: v("sku"), cat: catVal(I("cat")), brand: v("brand"), moq, bulk: Math.max(1, num(v("bulk")) || 1), trending: $i("trend").checked,
+      const sz = csv("sizes"), common = { name: tc(v("name")), sku: v("sku"), cat: tc(catVal(I("cat"))), brand: tc(v("brand")), moq, bulk: Math.max(1, num(v("bulk")) || 1), trending: $i("trend").checked,
         tiers: tiers.length ? tiers : [{ min: moq, price: 0 }], images, colors: A.cols.map(c => c.hex), sizes: sz.length ? sz : ["Standard"], print_options: csv("print"),
         professions: csv("prof"), purposes: csv("purp"), occasions: csv("occ"), low_threshold: lo, high_threshold: hi, bazarville: pubB, printx: pubP };
       if (EDIT) { if (g.items.length > 1) { const vm = {}; $$("[data-vl]").forEach(e => { const k = e.dataset.vl, h = $(`[data-vh="${CSS.escape(k)}"]`).value.trim(), l = e.value.trim(); const it = g.items.find(x => x.key === k), L = l === "" ? (lo === "" ? LOW_DEFAULT : num(lo)) : num(l), H = h === "" ? (hi === "" ? HIGH_DEFAULT : num(hi)) : num(h); if (L >= H) throw new Error((it.variant || "Variant") + ": high must be above low"); vm[k] = { low: l === "" ? null : num(l), high: h === "" ? null : num(h) }; }); await saveVariantThr(g.id, vm); } await saveProduct(g.id, { ...common, desc: $i("desc").value, color_map: map, color_names: cn, slug: v("slug"), meta_title: v("mt"), meta_description: v("md"), meta_keywords: v("kw"), image_alt: v("alt") }); closeModal(); toast("Product saved"); }
@@ -1087,7 +1089,7 @@ function catRename(old) {
   modal("Rename category", `<label>Current name</label><input value="${esc(old)}" readonly style="background:#f5f6f4"><div style="height:10px"></div><label>New name</label><input id="cr_n" value="${esc(old)}"><div class="hint">${S.products.filter(p => p.cat === old).length} product(s) will be updated. If the new name already exists, the two categories are merged.</div>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="cr_go">Rename</button>`);
   setTimeout(() => $("#cr_n")?.select(), 50);
   $("#cr_go").onclick = async () => {
-    const nn = $("#cr_n").value.trim(); if (!nn) return toast("Enter a name", true); if (nn === old) return closeModal();
+    const nn = tc($("#cr_n").value.trim()); if (!nn) return toast("Enter a name", true); if (nn === old) return closeModal();
     const ids = S.products.filter(p => p.cat === old).map(p => p.id); $("#cr_go").disabled = true; let ok = 0, bad = 0;
     for (const id of ids) { try { await saveProduct(id, { cat: nn }); ok++; } catch (e) { bad++; if (bad === 1) toast(e.message, true); } }
     closeModal(); toast(`Category renamed (${ok} product${ok === 1 ? "" : "s"})${bad ? ", " + bad + " failed" : ""}`, !!bad); await reload();
@@ -1190,7 +1192,7 @@ function vendorModal(v, done) {
   const f = (k, l, ex = "") => `<div><label>${l}</label><input id="v_${k}" value="${esc(v ? v[k] : "")}" ${ex}></div>`;
   modal(v ? "Edit vendor" : "Add vendor", `<div class="fg">${f("name", "Vendor name *")}${f("contact", "Contact person")}${f("phone", "Phone", 'type="tel"')}${f("email", "Email", 'type="email"')}${f("gst", "GSTIN")}${f("address", "Address")}<div class="full"><label>Notes</label><input id="v_notes" value="${esc(v ? v.notes : "")}"></div></div>`, `<button class="btn" data-closem>Cancel</button><button class="btn pri" id="v_go">Save vendor</button>`);
   $("#v_go").onclick = async () => {
-    const o = {}; ["name", "contact", "phone", "email", "gst", "address", "notes"].forEach(k => o[k] = $("#v_" + k).value.trim()); if (!o.name) return toast("Vendor name is required", true);
+    const o = {}; ["name", "contact", "phone", "email", "gst", "address", "notes"].forEach(k => o[k] = $("#v_" + k).value.trim()); if (!o.name) return toast("Vendor name is required", true); o.name = tc(o.name);
     if (!v && S.vendors.some(x => x.name.toLowerCase() === o.name.toLowerCase())) return toast("A vendor with this name already exists", true);
     $("#v_go").disabled = true; try {
       let row; if (v) { const r = await sb().from("inv_vendors").update(o).eq("id", v.id).select().single(); if (r.error) throw new Error(r.error.message); row = r.data; } else row = await addVendor(o);

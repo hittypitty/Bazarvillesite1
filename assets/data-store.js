@@ -25,17 +25,33 @@ const BazDS = (function(){
     return client;
   }
 
+  /* Display/storage rule for names: first letter of every word capital (colour names, product names, categories…). Acronyms (DTF, GSM, LED…) and mixed-case words (mAh, iPhone) are left as they are. */
+  const ACRONYMS = new Set(["DTF","UV","LED","GSM","USB","PVC","PET","HD","RGB","CMYK","QR","OEM","PU","EVA","ABS","TPU","DTG","TV","AC","DC","SKU","MOQ","PQ","LCD","GPS","NFC","PP","PE","UPS","CD","DVD","MDF","XS","XL","XXL","XXXL","ID"]);
+  function titleCase(s){
+    if(s==null) return s;
+    return String(s).replace(/[A-Za-z][A-Za-z0-9']*/g, (t, off, str)=>{
+      if(off>0 && /\d/.test(str[off-1])) return t;               // 5ml, 320gsm: unit glued to a number
+      if(/\d/.test(t)) return t[0]===t[0].toLowerCase() ? t[0].toUpperCase()+t.slice(1) : t;   // T49P4, A4
+      if(t===t.toLowerCase()) return t[0].toUpperCase()+t.slice(1);
+      if(t===t.toUpperCase()) return (t.length===1 || ACRONYMS.has(t)) ? t : t[0]+t.slice(1).toLowerCase();
+      if(/^[A-Z]{2,}[a-z]+$/.test(t) && !/^[A-Z]{2,}s$/.test(t)) return t[0]+t.slice(1).toLowerCase();   // typo like "BLue" (but LEDs stays)
+      return t;                                                    // mixed case (mAh, iPhone) stays
+    });
+  }
+  const tcMap = o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k, titleCase(v)]));
+
   function dbToApp(row){
     const {images, print_options, meta_title, meta_description, color_images, color_stock, view_360, model_url, ...rest} = row;
     return {
       ...rest,
+      name: titleCase(rest.name), cat: titleCase(rest.cat), brand: titleCase(rest.brand),
       img: images || [],
       // Optional per-colour gallery override — e.g. {"#1a1a1a":["url1"]}. A
       // colour missing here (or predating the add_color_images.sql migration)
       // just falls back to `img` above, so nothing changes for any existing
       // product until an admin deliberately assigns colour-specific photos.
       colorImages: Object.fromEntries(Object.entries(color_images || {}).filter(([k])=>k!=="_names"&&k!=="_details"&&k!=="_desc"&&k!=="_stock")),
-      colorNames: (color_images && color_images._names) || {},
+      colorNames: tcMap(color_images && color_images._names),
       desc: (color_images && typeof color_images._desc === "string") ? color_images._desc : "",
       details: (color_images && Array.isArray(color_images._details)) ? color_images._details : [],
       // Per-colour stock QUANTITY — POS-only (see add_pos.sql). A colour
@@ -64,11 +80,12 @@ const BazDS = (function(){
   }
   function appToDb(p){
     const {img, printOptions, metaTitle, metaDescription, colorImages, colorNames, details, desc, colorStock, view360, model3d, ...rest} = p;
+    if(rest.name!=null) rest.name = titleCase(rest.name); if(rest.cat!=null) rest.cat = titleCase(rest.cat); if(rest.brand) rest.brand = titleCase(rest.brand);
     return {
       ...rest,
       images: img || [],
       // colour display names ride along inside the existing color_images jsonb under a reserved "_names" key (no new column / SQL needed)
-      color_images: {...(colorImages || {}), ...(colorNames && Object.keys(colorNames).length ? {_names: colorNames} : {}), ...(details && details.length ? {_details: details} : {}), ...(desc && desc.trim() ? {_desc: desc.trim()} : {}), ...(colorStock && Object.keys(colorStock).length ? {_stock: colorStock} : {})},
+      color_images: {...(colorImages || {}), ...(colorNames && Object.keys(colorNames).length ? {_names: tcMap(colorNames)} : {}), ...(details && details.length ? {_details: details} : {}), ...(desc && desc.trim() ? {_desc: desc.trim()} : {}), ...(colorStock && Object.keys(colorStock).length ? {_stock: colorStock} : {})},
       color_stock: colorStock || {},
       view_360: view360 || [],
       model_url: model3d || "",
@@ -743,7 +760,7 @@ const BazDS = (function(){
   }
 
   return {
-    getClient, getProducts, upsertProduct, deleteProduct,
+    titleCase, getClient, getProducts, upsertProduct, deleteProduct,
     getCollections, upsertCollection, deleteCollection,
     getSettings, updateSettings, updateTrustedBrands, updateHomepage,
     logEnquiry, submitGeneralEnquiry, getEnquiries, updateEnquiry, addManualLead, uploadImage, uploadFile, thumb,
