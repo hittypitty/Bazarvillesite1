@@ -1908,7 +1908,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     // after the save-time fallback below, but opening an older bad record
     // for editing shouldn't crash the admin panel either).
     workingTiers = (p && Array.isArray(p.tiers) && p.tiers.length) ? p.tiers.map(t=>({...t})) : [{min:p?p.moq||10:10, price:0}];
-    workingColors = p ? p.colors.slice() : ["#1a1a1a","#c6f000"];
+    workingColors = p ? (p.colors||[]).slice() : [];
     workingColorNames = p && p.colorNames ? {...p.colorNames} : {};
     workingColorImages = p && p.colorImages ? JSON.parse(JSON.stringify(p.colorImages)) : {};
     workingSizes = p ? p.sizes.slice() : ["Standard"];
