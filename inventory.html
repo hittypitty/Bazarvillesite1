@@ -694,6 +694,13 @@ function csvDownload(name, rows) { const e2 = v => { v = String(v ?? ""); return
 function csvParse(t) { const rows = []; let r = [], f = "", q = false; t = t.replace(/^﻿/, ""); for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; } else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i+1] === "\n") i++; r.push(f); f = ""; if (r.some(x => x !== "")) rows.push(r); r = []; } else f += c; } r.push(f); if (r.some(x => x !== "")) rows.push(r); return rows; }
 
 const tc = s => (window.BazDS && BazDS.titleCase) ? BazDS.titleCase(s) : s; /* First Letter Capital rule for names */
+
+/* Stop the browser from auto-filling saved values (e.g. "91") into quantity / price boxes: every field in the app gets autocomplete="off". */
+(function () {
+  const off = r => { (r.matches && r.matches("input,textarea,select") ? [r] : []).concat([...(r.querySelectorAll ? r.querySelectorAll("input,textarea,select") : [])]).forEach(e => { if (e.type !== "password") { e.setAttribute("autocomplete", "off"); if (e.type === "number" || e.type === "tel") e.setAttribute("name", e.name || "q" + Math.random().toString(36).slice(2, 8)); } }); };
+  const go = () => { off(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && off(n)))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+})();
 /* Auto category + tag suggestions (ported from the website admin) */
   const CATEGORY_PRESETS = [
     "Corporate Gifts & Hampers","Bottles & Drinkware","Diaries & Stationery","Pens & Writing Instruments",

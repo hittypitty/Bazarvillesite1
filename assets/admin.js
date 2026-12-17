@@ -1628,7 +1628,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     const keys = stockFormKeys();
     el.innerHTML = `<div class="pf-stock-grid">` + keys.map(k=>`
       <label class="pf-stock-row">${k.color?`<i class="pos-cart-dot" style="background:${k.color}"></i>`:""}<span>${k.label}</span>
-        <input type="number" min="0" inputmode="numeric" placeholder="pcs" data-stock-key="${k.key.replace(/"/g,"&quot;")}" value="${workingStock[k.key]!=null?workingStock[k.key]:""}"></label>`).join("") + `</div>`;
+        <input type="number" min="0" inputmode="numeric" placeholder="pcs" autocomplete="off" data-stock-key="${k.key.replace(/"/g,"&quot;")}" value="${workingStock[k.key]!=null?workingStock[k.key]:""}"></label>`).join("") + `</div>`;
     el.querySelectorAll("input[data-stock-key]").forEach(inp=>inp.addEventListener("input", ()=>{
       const key = inp.dataset.stockKey, v = inp.value.trim();
       if(v==="") delete workingStock[key]; else workingStock[key] = Math.max(0, Math.round(Number(v)||0));
