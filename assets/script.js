@@ -2481,3 +2481,16 @@ function initTopbarSlider(){
   const half = [...msgs, ...msgs].map(m=>`<span>${m}</span>`).join("");
   bar.innerHTML = `<div class="tb-track">${half}${half}</div>`;
 }
+
+/* Keep stock fresh: a storefront tab left open (or restored from the back/forward cache) re-loads itself
+   when it becomes visible again after a few minutes, so stock / price / publish changes made in Inventory show up. */
+(function(){
+  if(/\/(checkout|cart|account|quote|order-confirmation|admin|inventory|pos)/.test(location.pathname)) return;   // never reload mid-form
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.hidden){ hiddenAt = Date.now(); return; }
+    if(hiddenAt && Date.now() - hiddenAt > 120000) location.reload();
+    hiddenAt = 0;
+  });
+  window.addEventListener("pageshow", e=>{ if(e.persisted) location.reload(); });
+})();
