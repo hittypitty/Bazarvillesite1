@@ -347,7 +347,7 @@
   /* ------------------------------------------------------------------ INTRO (cricket): the Bazarville logo is the ball, a bat smashes it out of the screen */
   function mountIntro(kit) {
     var T = THREE, wrap = $('#bxIntro'), canvas = $('canvas', wrap), html = document.documentElement, done = false, tl;
-    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.textContent = 'Bazarville hits it out of the park.'; wrap.appendChild(flash); wrap.appendChild(six);
+    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.textContent = 'Talk about it'; wrap.appendChild(flash); wrap.appendChild(six);
     var st = Stage(canvas, { dpr: 2 }), burst = Burst(st), ball = kit.coin(), bat = kit.bat(), c = new T.Group(), pivot = new T.Group();
     function finish() { if (done) return; done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); }
     function skip() { if (done) return; if (tl) tl.kill(); gsap.to(wrap, { opacity: 0, duration: 0.35, onComplete: finish }); }
@@ -373,7 +373,7 @@
       }, 1.25)
       .to(pivot.rotation, { z: -2.7, duration: 0.55, ease: 'power2.out' }, 1.27)
       .to(pivot.position, { x: '+=7', y: '-=1.2', duration: 0.6, ease: 'power2.in' }, 1.9)
-      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 3.0);
+      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 4.0);
     var sk = $('.bx-skip', wrap); if (sk) sk.addEventListener('click', function (e) { e.stopPropagation(); skip(); }); wrap.addEventListener('pointerdown', skip);
     st.loop();
   }
