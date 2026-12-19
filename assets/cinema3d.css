@@ -31,6 +31,8 @@
   .bx-replay{bottom:14px;left:14px;right:auto}
 }
 
+@media (min-width:600px) and (max-width:820px){.bx-hero{min-height:780px}.bx-canvas{height:520px}}
+
 /* ---------- scroll story (sticky 3D stage, desktop + phone) ---------- */
 .bx-story{--sbg:#f4ffc9;position:relative;height:440vh;background:linear-gradient(180deg,#fff 0,var(--sbg) 14%,var(--sbg) 86%,#fff 100%);transition:background .6s}
 .bx-sticky{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:20px;max-width:1240px;margin:0 auto;padding:0 28px}
@@ -60,7 +62,8 @@
   .bx-sticky{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;align-content:start;gap:0;padding:96px 18px 0}
   .bx-sleft{display:contents}
   .bx-sleft h2{grid-row:1;font-size:26px;margin:0 0 4px}
-  .bx-sright{grid-row:2;height:auto;min-height:0}
+  .bx-sright{grid-row:2;height:auto;min-height:0;position:relative;align-self:stretch}
+  .bx-scanvas{position:absolute;inset:0}
   .bx-steps{grid-row:3;height:230px;margin-top:6px}
   .bx-step .n{font-size:52px}.bx-step h3{font-size:22px;margin:-10px 0 6px}.bx-step p{font-size:15px;margin-bottom:10px}
   .bx-sbar{display:none}

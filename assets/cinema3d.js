@@ -196,7 +196,7 @@
     var key = new T.DirectionalLight(0xffffff, 0.7); key.position.set(3, 5, 5); scene.add(key);
     var rim = new T.DirectionalLight(0xd8ff4a, 0.5); rim.position.set(-5, 2, -3); scene.add(rim);
     var st = { r: r, scene: scene, cam: cam, T: T, tick: [], dead: false, w: 0, h: 0, camZ: 7.6 };
-    st.size = function () { var w = canvas.clientWidth || 600, h = canvas.clientHeight || 600; if (w === st.w && h === st.h) return; st.w = w; st.h = h; r.setSize(w, h, false); cam.aspect = w / h; st.camZ = h > w ? 9.2 : 7.6; cam.position.z = st.camZ; cam.lookAt(0, 0.1, 0); cam.updateProjectionMatrix(); if (st.onSize) st.onSize(w, h); };
+    st.size = function () { var w = canvas.clientWidth || 600, h = canvas.clientHeight || 600; if (w === st.w && h === st.h) return; st.w = w; st.h = h; r.setSize(w, h, false); cam.aspect = w / h; st.camZ = h > w ? (opt.camP || 9.2) : 7.6; cam.position.z = st.camZ; cam.lookAt(0, 0.1, 0); cam.updateProjectionMatrix(); if (st.onSize) st.onSize(w, h); };
     st.size(); var ro = window.ResizeObserver ? new ResizeObserver(function () { st.size(); }) : null; if (ro) ro.observe(canvas);
     var clock = new T.Clock(), vis = true;
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(canvas);
@@ -381,13 +381,13 @@
 
   /* ------------------------------------------------------------------ SCROLL STORY: pick, brand, pack, ship */
   function mountStory(root) {
-    var T = THREE, st = Stage($('.bx-scanvas', root), { dpr: phone() ? 1.5 : 2 }), kit = makeKit(T), burst = Burst(st);
+    var T = THREE, st = Stage($('.bx-scanvas', root), { dpr: phone() ? 1.5 : 2, camP: phone() ? 8.4 : 9.2 }), kit = makeKit(T), burst = Burst(st);
     var steps = $$('.bx-step', root), cur = -1, world = new T.Group(); st.scene.add(world);
     var shadow = softShadow(T); shadow.scale.set(3.4, 3.4, 1); shadow.position.y = -1.32; world.add(shadow);
     var boxG = new T.Group(), box = kit.box(), bu = box.userData; boxG.add(box); boxG.position.y = -1.3; world.add(boxG);
-    bu.lid.position.y = bu.lidY + 3.2; bu.lid.rotation.x = -0.5; bu.bow.scale.setScalar(0.001);
+    var lidOff = 3.2; bu.lid.position.y = bu.lidY + lidOff; bu.lid.rotation.x = -0.5; bu.bow.scale.setScalar(0.001);
     var ring = { a: 0 }, mouth = new T.Vector3(0, -0.6, 0), ringR = 2.5;
-    st.onSize = function (w, h) { var a = w / h; world.scale.setScalar(a < 1 ? 1.0 : a < 1.4 ? 1.0 : 0.9); ringR = a < 1 ? 1.2 : a < 1.4 ? 1.9 : 2.5; }; st.onSize(st.w, st.h);
+    st.onSize = function (w, h) { var a = w / h; if (phone()) { world.scale.setScalar(1.0); world.position.y = a < 1 ? -0.15 : 0; lidOff = a < 1 ? 1.5 : 3.2; ringR = a < 1 ? 1.0 : 1.9; } else { world.scale.setScalar(a < 1 ? 0.85 : 0.9); world.position.y = 0; lidOff = 3.2; ringR = a < 1.2 ? 1.9 : 2.5; } }; st.onSize(st.w, st.h);
     var list = ITEMS.map(function (d, i) {
       var m = kit[d.m](), w = new T.Group(); w.add(m); m.scale.multiplyScalar(d.h / 2.2 * 0.92); w.scale.setScalar(0.001); world.add(w);
       var mats = []; w.traverse(function (o) { if (o.material && o.material.emissive) { mats.push(o.material); o.material.emissive.setHex(0xc6f000); o.material.emissiveIntensity = 0; } });
@@ -406,7 +406,7 @@
         o.mats.forEach(function (m) { m.emissiveIntensity = o.s.glow * 0.55; }); o.w.visible = d < 0.995;
       });
       squash += (sq * 0.045 - squash) * Math.min(1, dt * 12); boxG.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
-      var l = lidS.down, le = l * l * (3 - 2 * l); bu.lid.position.y = bu.lidY + 3.2 * (1 - le); bu.lid.rotation.x = -0.5 * (1 - le);
+      var l = lidS.down, le = l * l * (3 - 2 * l); bu.lid.position.y = bu.lidY + lidOff * (1 - le); bu.lid.rotation.x = -0.5 * (1 - le);
       boxG.rotation.y = boxS.spin * Math.PI * 2; boxG.position.y = -1.3 + Math.sin(boxS.hop * Math.PI) * 1.1; shadow.scale.setScalar(3.4 * (1 - Math.sin(boxS.hop * Math.PI) * 0.25));
       world.rotation.y += ((window.__bxMx || 0) * 0.16 - world.rotation.y) * 0.05;
     });
