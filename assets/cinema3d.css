@@ -31,7 +31,7 @@
 .bx-hero:not(.bx-live):not(.bx-static) .bx-word{opacity:0}
 @media (max-width:820px){
   .bx-hero{min-height:790px;align-items:flex-start}
-  .bx-hero .bx-wrap{padding-top:26px}
+  .bx-hero .bx-wrap{padding-top:26px;margin:0 auto}
   .bx-canvas{top:auto;height:50%;bottom:34px}
   .bx-word{top:auto;bottom:6%;transform:none;right:-4vw;font-size:34vw}
   .bx-hint{display:none}
