@@ -109,3 +109,12 @@
 .counter-item .counter-num{transform:translateZ(30px);display:inline-block}
 .tcard[data-tilt3d]:hover{box-shadow:0 26px 44px -22px rgba(26,26,26,.45)}
 @media (prefers-reduced-motion:reduce){.bx-bubble{transition:none}.bx-card,.bx-card-art,.gate .gate-icon{animation:none!important;transition:none!important}[data-tilt3d]{transform:none!important}}
+
+/* ---------- intro: BV logo flies in, slams, flies off ---------- */
+#bxIntro{display:none;position:fixed;inset:0;z-index:99999;background:radial-gradient(70% 85% at 50% 50%,#fbffe6 0%,#e6fb86 55%,#c6f000 100%);touch-action:none}
+html.bx-intro-on #bxIntro{display:block}
+html.bx-intro-on,html.bx-intro-on body{overflow:hidden}
+#bxIntro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bx-skip{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);border:1.5px solid rgba(26,26,26,.25);background:rgba(255,255,255,.7);color:#1a1a1a;font:700 14px/1 var(--font-heading);padding:10px 20px;border-radius:99px;cursor:pointer}
+.bx-skip:focus-visible{outline:3px solid #1a1a1a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#bxIntro{display:none!important}}

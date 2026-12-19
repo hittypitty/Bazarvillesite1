@@ -17,14 +17,15 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var RM = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var phone = function () { return window.innerWidth < 760; };
-  var loaded = {};
+  var loaded = {}, LOGO = null;
+  function loadLogo() { return new Promise(function (res) { var i = new Image(); i.onload = function () { LOGO = i; res(); }; i.onerror = res; i.src = 'assets/bv-logo.png?v=1'; }); }
   function load(src) {
     return loaded[src] || (loaded[src] = new Promise(function (res, rej) {
       var s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
       s.onload = res; s.onerror = function () { delete loaded[src]; rej(new Error('load ' + src)); }; document.head.appendChild(s);
     }));
   }
-  function libs() { return Promise.all([window.THREE ? 1 : load(CDN.three), (window.gsap ? Promise.resolve() : load(CDN.gsap)).then(function () { return window.ScrollTrigger ? 1 : load(CDN.st); })]); }
+  function libs() { return Promise.all([loadLogo(), window.THREE ? 1 : load(CDN.three), (window.gsap ? Promise.resolve() : load(CDN.gsap)).then(function () { return window.ScrollTrigger ? 1 : load(CDN.st); })]); }
   function webgl() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 
   /* where each product lands after the burst (stage units), its height, and what the click searches for */
@@ -60,6 +61,7 @@
       });
     }
     function mesh(geo, mat) { return new T.Mesh(geo, mat); }
+    function logoTex(fallback) { if (!LOGO) return tex(logoCanvas(fallback)); var t = new T.Texture(LOGO); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true; return t; }
     function fit(g, h) { var b = new T.Box3().setFromObject(g), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()); g.children.forEach(function (ch) { ch.position.sub(c); }); var k = h / s.y; g.scale.setScalar(k); return g; }
     var B = {}, DARK = 0x0d0d0d, LIME = 0xc6f000;
 
@@ -75,7 +77,7 @@
         var wall = mesh(new T.BoxGeometry(S, H, W), dark); wall.position.y = H / 2; pivot.add(wall);
         var lin = mesh(new T.PlaneGeometry(S - 0.12, H - 0.1), lining); lin.rotation.y = Math.PI; lin.position.set(0, H / 2, -W / 2 - 0.003); pivot.add(lin);
         var band = mesh(new T.BoxGeometry(S + 0.01, 0.16, W + 0.012), lime); band.position.y = H * 0.62; pivot.add(band);
-        if (d[0] === 'f') { var lg = new T.Mesh(new T.PlaneGeometry(0.62, 0.62), new T.MeshBasicMaterial({ map: tex(logoCanvas('#c6f000')), transparent: true })); lg.position.set(0, H * 0.3, W / 2 + 0.004); pivot.add(lg); }
+        if (d[0] === 'f') { var lg = new T.Mesh(new T.PlaneGeometry(0.66, 0.66), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); lg.position.set(0, H * 0.3, W / 2 + 0.004); pivot.add(lg); }
         root.add(yaw); walls.push(pivot);
       });
       var lid = new T.Group(); lid.position.y = H + 0.08 + 0.17; root.add(lid);
@@ -86,6 +88,14 @@
       var kn = mesh(new T.SphereGeometry(0.17, 24, 24), lime); kn.position.y = 0.06; bow.add(kn);
       root.userData = { walls: walls, lid: lid, bow: bow, lidY: lid.position.y };
       return root;
+    };
+    B.coin = function () {
+      var side = M(0xc6f000, { roughness: 0.28, metalness: 0.5 }), face = new T.MeshStandardMaterial({ map: logoTex('#c6f000'), transparent: true, roughness: 0.35, metalness: 0.1 });
+      var g = new T.Group(), disc = mesh(new T.CylinderGeometry(1.2, 1.2, 0.2, 72), [side, M(0xc6f000, { roughness: 0.3, metalness: 0.2 }), M(0xc6f000, { roughness: 0.3, metalness: 0.2 })]);
+      disc.rotation.x = Math.PI / 2; g.add(disc);
+      [1, -1].forEach(function (d) { var f = new T.Mesh(new T.CircleGeometry(1.2, 72), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); f.position.z = d * 0.103; if (d < 0) f.rotation.y = Math.PI; g.add(f); });
+      var rim = mesh(new T.TorusGeometry(1.2, 0.07, 16, 72), M(0x1a1a1a, { roughness: 0.3, metalness: 0.6 })); g.add(rim);
+      return g;
     };
     B.gift = function () { var g = B.box(), wrap = new T.Group(); wrap.add(g); wrap.rotation.set(0.22, -0.5, 0); return fit(wrap, 2.1); };
 
@@ -145,11 +155,7 @@
       s.moveTo(-0.34, 1.0); s.lineTo(-0.9, 0.86); s.lineTo(-1.58, 0.42); s.lineTo(-1.3, 0.0); s.lineTo(-0.84, 0.24); s.lineTo(-0.84, -1.0); s.lineTo(0.84, -1.0); s.lineTo(0.84, 0.24); s.lineTo(1.3, 0.0); s.lineTo(1.58, 0.42); s.lineTo(0.9, 0.86); s.lineTo(0.34, 1.0); s.quadraticCurveTo(0, 0.62, -0.34, 1.0);
       var geo = new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 4, curveSegments: 12 });
       var body = mesh(geo, M(0x1b1b1b, { roughness: 0.95, metalness: 0 })); body.material.envMapIntensity = 0.4; body.position.z = -0.08; g.add(body);
-      var print = new T.Mesh(new T.PlaneGeometry(1.05, 1.05), new T.MeshBasicMaterial({ map: tex(cv(512, 512, function (c, w, h) {
-        c.clearRect(0, 0, w, h); var gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#d6ff2e'); gr.addColorStop(1, '#76c400'); c.fillStyle = gr;
-        c.beginPath(); c.arc(w / 2, h / 2 - 20, 150, 0, Math.PI * 2); c.fill(); c.fillStyle = '#111'; c.font = '800 190px "Plus Jakarta Sans",Inter,Arial'; c.textAlign = 'center'; c.fillText('B', w / 2, h / 2 + 40);
-        c.fillStyle = '#c6f000'; c.font = '800 54px "Plus Jakarta Sans",Inter,Arial'; c.fillText('BAZARVILLE', w / 2, h - 60);
-      })), transparent: true })); print.position.set(0, -0.05, 0.145); g.add(print);
+      var print = new T.Mesh(new T.PlaneGeometry(1.0, 1.0), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); print.position.set(0, -0.05, 0.145); g.add(print);
       var col = mesh(new T.TorusGeometry(0.27, 0.035, 12, 40, Math.PI), M(0x2b2b2b, { roughness: 0.9 })); col.position.set(0, 0.9, 0.1); col.rotation.z = Math.PI; g.add(col);
       return fit(g, 2.3);
     };
@@ -160,7 +166,7 @@
       var vis = mesh(new T.CylinderGeometry(0.66, 0.66, 0.04, 40, 1, false, -Math.PI / 2 - 0.9 + Math.PI / 2 * 0, 1.8), c2);
       vis.geometry.rotateY(0); vis.scale.set(1, 1, 1.25); vis.position.set(0, 0.0, 0.0); vis.rotation.y = Math.PI / 2 - 0.9 + 0.0; vis.rotation.y = 0; g.add(vis);
       var btn = mesh(new T.SphereGeometry(0.05, 16, 16), M(LIME)); btn.position.y = 0.62; g.add(btn);
-      var lg = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), new T.MeshBasicMaterial({ map: tex(logoCanvas('#c6f000')), transparent: true })); lg.position.set(0, 0.3, 0.6); lg.rotation.x = -0.35; g.add(lg);
+      var lg = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); lg.position.set(0, 0.3, 0.6); lg.rotation.x = -0.35; g.add(lg);
       g.rotation.set(0.15, 0.4, 0); return fit(g, 1.2);
     };
     return B;
@@ -320,9 +326,51 @@
     if (bub) bub.addEventListener('click', open);
     canvas.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state === 'closed' ? open() : close(); } });
     canvas.tabIndex = 0; canvas.setAttribute('role', 'button'); canvas.setAttribute('aria-label', 'Gift box. Press Enter to open it and see the products inside.');
-    boxG.scale.setScalar(0.001); gsap.to(boxG.scale, { x: 1, y: 1, z: 1, duration: 1.1, ease: 'elastic.out(1,0.5)', delay: 0.15 });
+    boxG.scale.setScalar(0.001); gsap.to(boxG.scale, { x: 1, y: 1, z: 1, duration: 1.1, ease: 'elastic.out(1,0.5)', delay: document.documentElement.classList.contains('bx-intro-on') ? 3.0 : 0.15 });
     st.loop(); root.classList.add('bx-live');
     return { st: st, kit: kit, open: open, close: close };
+  }
+
+  /* ------------------------------------------------------------------ INTRO: the BV logo flies in, slams down, flies off */
+  function mountIntro(kit) {
+    var T = THREE, wrap = $('#bxIntro'), canvas = $('canvas', wrap), html = document.documentElement, done = false;
+    function end() { if (done) return; done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} gsap.to(wrap, { opacity: 0, duration: 0.5, onComplete: function () { html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); } }); }
+    var st = Stage(canvas, { dpr: 2 }), burst = Burst(st), coin = kit.coin(), c = new T.Group(); c.add(coin); st.scene.add(c);
+    var sh = softShadow(T); sh.position.y = -1.75; sh.scale.set(0.01, 0.01, 1); st.scene.add(sh);
+    var asp = st.w / st.h, k = asp < 1 ? 0.7 : 1; c.scale.setScalar(k);
+    c.position.set(-7, 6, -26); coin.rotation.set(0.3, 0, 0.5);
+    var O = { s: 0 }, spin = { v: 0 };
+    st.tick.push(function (dt) { coin.rotation.y += spin.v * dt; });
+    var tl = gsap.timeline({ onComplete: end });
+    /* fly in, fast, from far away */
+    tl.to(c.position, { x: 0, y: 2.6, z: 0, duration: 0.95, ease: 'power3.out' }, 0.15)
+      .to(spin, { v: 16, duration: 0.2, ease: 'none' }, 0.15).to(spin, { v: 4, duration: 0.8, ease: 'power2.out' }, 0.35)
+      .to(coin.rotation, { x: -0.25, z: 0, duration: 0.9, ease: 'power2.out' }, 0.15)
+      /* hang for a beat, then drop */
+      .to(c.position, { y: 2.9, duration: 0.25, ease: 'sine.inOut' }, 1.1)
+      .add(function () { spin.v = 0; gsap.to(coin.rotation, { y: Math.round(coin.rotation.y / (Math.PI * 2)) * Math.PI * 2, duration: 0.25, ease: 'power2.out' }); }, 1.1)
+      .to(c.position, { y: -0.55, duration: 0.3, ease: 'power3.in' }, 1.4)
+      .to(sh.scale, { x: 4.2, y: 4.2, duration: 0.3, ease: 'power3.in' }, 1.4)
+      /* SLAM */
+      .add(function () {
+        var o = new T.Vector3(0, -1.7, 0.4); burst.fire(o);
+        gsap.fromTo(canvas, { x: 0, y: 0 }, { x: 'random(-14,14)', y: 'random(-12,12)', duration: 0.045, repeat: 9, yoyo: true, ease: 'none', onComplete: function () { gsap.set(canvas, { x: 0, y: 0 }); } });
+      }, 1.7)
+      .to(c.scale, { x: k * 1.18, y: k * 0.78, z: k * 1.18, duration: 0.07, ease: 'power2.out' }, 1.7)
+      .to(c.scale, { x: k, y: k, z: k, duration: 0.7, ease: 'elastic.out(1,0.3)' }, 1.77)
+      .to(c.position, { y: 0.2, duration: 0.22, ease: 'power2.out' }, 1.72).to(c.position, { y: -0.55, duration: 0.26, ease: 'bounce.out' }, 1.94)
+      .to(coin.rotation, { x: -0.1, duration: 0.2 }, 1.72)
+      /* hold, then it flies off past the camera */
+      .add(function () { spin.v = 0; }, 2.6)
+      .to(coin.rotation, { y: '+=' + Math.PI * 4, x: -0.6, duration: 0.8, ease: 'power3.in' }, 2.65)
+      .to(c.position, { x: 5, y: 7, z: 5, duration: 0.8, ease: 'power3.in' }, 2.65)
+      .to(c.scale, { x: k * 0.15, y: k * 0.15, z: k * 0.15, duration: 0.8, ease: 'power2.in' }, 2.65)
+      .to(sh.scale, { x: 0.01, y: 0.01, duration: 0.4 }, 2.65)
+      .to(wrap, { opacity: 0, duration: 0.55, ease: 'power1.in' }, 2.95);
+    tl.eventCallback('onComplete', function () { done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); });
+    var sk = $('.bx-skip', wrap); function skip() { tl.kill(); done = false; end(); }
+    if (sk) sk.addEventListener('click', skip); wrap.addEventListener('pointerdown', skip);
+    st.loop();
   }
 
   /* ------------------------------------------------------------------ SCROLL STORY: pick, brand, pack, ship */
@@ -408,6 +456,7 @@
 
   /* ------------------------------------------------------------------ boot */
   function fallback(hero) {
+    document.documentElement.classList.remove('bx-intro-on');
     hero.classList.add('bx-static'); var sb = $('.bx-sub', hero); if (sb) sb.textContent = 'Diaries, pens, bottles, mugs, tees and caps, all printed with your logo.';
     var s = $('#bxStory'); if (s) s.classList.add('bx-static'); $$('.bx-card-art').forEach(function (a) { a.classList.add('bx-fallback'); });
   }
@@ -416,7 +465,7 @@
     tilt();
     if (RM() || !webgl()) { fallback(hero); return; }
     libs().then(function () {
-      var h = mountHero(hero), story = $('#bxStory'), line = $('#bxLine');
+      var h = mountHero(hero), story = $('#bxStory'), line = $('#bxLine'); if (document.documentElement.classList.contains('bx-intro-on') && $('#bxIntro')) { try { mountIntro(h.kit); } catch (e) { document.documentElement.classList.remove('bx-intro-on'); console.warn(e); } }
       if (story) { try { mountStory(story); } catch (e) { story.classList.add('bx-static'); console.warn(e); } }
       if (line) { try { snapshots(line, h.kit); } catch (e) { console.warn(e); } }
       setTimeout(function () { if (window.ScrollTrigger) ScrollTrigger.refresh(); }, 400);
