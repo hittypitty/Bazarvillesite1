@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css"><link rel="stylesheet" href="assets/cinema3d.css?v=20261219a"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.bazarville.com/#org","name":"Bazarville","url":"https://www.bazarville.com/","logo":"https://www.bazarville.com/assets/logo.png","email":"order@bazarville.com","sameAs":["http://www.instagram.com/bazarville_corporate","https://www.facebook.com/bazarvilleindia","https://in.linkedin.com/company/bazarville"],"contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+91-9827869031","areaServed":"IN","availableLanguage":["en","hi"]}},{"@type":"WebSite","url":"https://www.bazarville.com/","name":"Bazarville","publisher":{"@id":"https://www.bazarville.com/#org"},"potentialAction":{"@type":"SearchAction","target":"https://www.bazarville.com/products?q={search_term_string}","query-input":"required name=search_term_string"}}]}</script>
+<link rel="stylesheet" href="assets/style.css"><link rel="stylesheet" href="assets/cinema3d.css?v=20261219b"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.bazarville.com/#org","name":"Bazarville","url":"https://www.bazarville.com/","logo":"https://www.bazarville.com/assets/logo.png","email":"order@bazarville.com","sameAs":["http://www.instagram.com/bazarville_corporate","https://www.facebook.com/bazarvilleindia","https://in.linkedin.com/company/bazarville"],"contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+91-9827869031","areaServed":"IN","availableLanguage":["en","hi"]}},{"@type":"WebSite","url":"https://www.bazarville.com/","name":"Bazarville","publisher":{"@id":"https://www.bazarville.com/#org"},"potentialAction":{"@type":"SearchAction","target":"https://www.bazarville.com/products?q={search_term_string}","query-input":"required name=search_term_string"}}]}</script>
 </head><body>
 
 <div class="topbar"><div class="ticker"><span>🛍️ 5,000+ products in the catalogue</span><span>✅ Design approval before dispatch</span><span>💬 Structured WhatsApp bulk enquiry</span><span>🚚 Pan-India bulk shipping</span></div></div>
@@ -30,19 +30,18 @@
 
 <main>
 <section class="bx-hero" id="bxHero" aria-label="Bazarville gifting showcase">
-  <canvas class="bx-canvas" aria-hidden="true"></canvas>
+  <canvas class="bx-canvas"></canvas>
   <div class="bx-word" aria-hidden="true">GIFTING</div>
   <div class="container bx-wrap">
     <div class="bx-copy">
-      <span class="bx-eyebrow"><i></i>Corporate gifting &amp; bulk orders</span>
-      <h1>Gifts that carry <em>your brand.</em></h1>
-      <p class="bx-tag">Corporate gift hampers</p>
-      <p class="bx-sub">Curated kits for onboarding, festivals &amp; clients — branded with your logo.</p>
-      <div class="bx-ctas"><a class="btn btn-lime bx-cta-prod" href="products.html">Browse catalogue →</a><a class="btn bx-ghost" href="#bxStory">How it works</a></div>
+      <h1>Gifts that carry your brand.</h1>
+      <p class="bx-sub">Tap the box: every item inside can carry your logo.</p>
+      <div class="bx-ctas"><a class="btn btn-lime bx-cta-prod" href="products.html">Browse catalogue</a><a class="btn bx-ghost" href="#bxStory">How it works</a></div>
     </div>
   </div>
-  <div class="bx-pager"><button type="button" class="bx-arrow bx-prev" aria-label="Previous product">‹</button><div class="bx-dots"><button type="button" class="bx-dot on" aria-label="Product 1"></button><button type="button" class="bx-dot" aria-label="Product 2"></button><button type="button" class="bx-dot" aria-label="Product 3"></button><button type="button" class="bx-dot" aria-label="Product 4"></button><button type="button" class="bx-dot" aria-label="Product 5"></button><button type="button" class="bx-dot" aria-label="Product 6"></button></div><button type="button" class="bx-arrow bx-next" aria-label="Next product">›</button></div>
-  <div class="bx-hint">✋ Drag to rotate</div>
+  <button type="button" class="bx-bubble">Tap to open</button>
+  <button type="button" class="bx-replay" hidden>Pack it again</button>
+  <div class="bx-tip" hidden></div>
 </section>
 <section class="section hq-section"><div class="container">
   <div class="hq-head reveal">
@@ -87,10 +86,12 @@
   <div class="bx-sticky">
     <div class="bx-sleft">
       <h2>From shortlist to doorstep</h2>
+      <div class="bx-steps">
       <div class="bx-step on"><div class="n">01</div><h3>Pick from 5,000+ products</h3><p>Browse by product, profession or budget. Compare slabs, colours and MOQ side by side.</p><ul><li>Filters</li><li>Bulk slabs</li><li>Compare</li></ul></div>
       <div class="bx-step"><div class="n">02</div><h3>Make it yours</h3><p>Add your logo — screen print, laser engraving, embossing or embroidery. We share a design proof before anything is made.</p><ul><li>Logo print</li><li>Engraving</li><li>Proof approval</li></ul></div>
       <div class="bx-step"><div class="n">03</div><h3>One WhatsApp enquiry</h3><p>Send your whole shortlist as a single structured message with a reference number — no email ping-pong.</p><ul><li>Ref number</li><li>Quote in 24 hr</li><li>Track status</li></ul></div>
       <div class="bx-step"><div class="n">04</div><h3>Delivered, pan-India</h3><p>Quality-checked, packed and dispatched to one office or many. Track it from your enquiry page.</p><ul><li>Pan-India</li><li>Multi-address</li><li>QC checked</li></ul></div>
+      </div>
     </div>
     <div class="bx-sright"><div class="bx-sbar"><i></i></div><canvas class="bx-scanvas" aria-hidden="true"></canvas><div class="bx-snum">01 / 04</div></div>
   </div>
@@ -196,5 +197,5 @@
 <script src="assets/supabase-config.js"></script>
 <script src="assets/data-store.js"></script>
 <script src="assets/script.js"></script>
-<script src="assets/cinema3d.js?v=20261219a" defer></script>
+<script src="assets/cinema3d.js?v=20261219b" defer></script>
 </body></html>
