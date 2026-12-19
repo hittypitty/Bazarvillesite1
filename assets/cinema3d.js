@@ -367,13 +367,13 @@
         gsap.to(tl, { timeScale: 0.12, duration: 0.04 }); setTimeout(function () { if (!done) gsap.to(tl, { timeScale: 1, duration: 0.15 }); }, 150);
         burst.fire(new T.Vector3(0, 0.1, 0.6)); gsap.fromTo(flash, { opacity: 0.95 }, { opacity: 0, duration: 0.5, ease: 'power2.out' });
         gsap.fromTo(canvas, { x: 0, y: 0 }, { x: 'random(-16,16)', y: 'random(-12,12)', duration: 0.04, repeat: 9, yoyo: true, ease: 'none', onComplete: function () { gsap.set(canvas, { x: 0, y: 0 }); } });
-        gsap.fromTo(six, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', delay: 0.25 });
+        gsap.fromTo(six, { autoAlpha: 1, scale: 0.2, rotation: -10 }, { scale: 1, rotation: -6, duration: 0.55, ease: 'elastic.out(1,0.4)' });
         spin.v = 30; gsap.to(spin, { v: 8, duration: 1.4 });
         gsap.to(c.position, { x: -13, y: 9, z: -48, duration: 1.5, ease: 'power2.out' }); gsap.to(c.scale, { x: k * 0.45, y: k * 0.45, z: k * 0.45, duration: 1.5, ease: 'power1.out' });
       }, 1.25)
       .to(pivot.rotation, { z: -2.7, duration: 0.55, ease: 'power2.out' }, 1.27)
       .to(pivot.position, { x: '+=7', y: '-=1.2', duration: 0.6, ease: 'power2.in' }, 1.9)
-      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 4.0);
+      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 3.4);
     var sk = $('.bx-skip', wrap); if (sk) sk.addEventListener('click', function (e) { e.stopPropagation(); skip(); }); wrap.addEventListener('pointerdown', skip);
     st.loop();
   }

@@ -122,4 +122,5 @@ html.bx-intro-on,html.bx-intro-on body{overflow:hidden}
 .bx-skip:focus-visible{outline:3px solid #1a1a1a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#bxIntro{display:none!important}}
 .bx-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-.bx-six{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(88vw,760px);text-align:center;font:800 clamp(30px,6vw,64px)/1.08 var(--font-heading);letter-spacing:-.03em;text-wrap:balance;color:#1a1a1a;opacity:0;visibility:hidden;pointer-events:none}
+.bx-six{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(92vw,980px);text-align:center;font:800 clamp(54px,12vw,170px)/1 var(--font-heading);letter-spacing:-.04em;text-wrap:balance;color:#1a1a1a;text-shadow:6px 6px 0 #c6f000,0 0 40px rgba(255,255,255,.5);opacity:0;visibility:hidden;pointer-events:none}
+@media (max-width:600px){.bx-six{width:82vw;font-size:19vw;text-shadow:4px 4px 0 #c6f000}}
