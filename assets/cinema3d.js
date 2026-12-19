@@ -347,7 +347,7 @@
   /* ------------------------------------------------------------------ INTRO (cricket): the Bazarville logo is the ball, a bat smashes it out of the screen */
   function mountIntro(kit) {
     var T = THREE, wrap = $('#bxIntro'), canvas = $('canvas', wrap), html = document.documentElement, done = false, tl;
-    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.textContent = 'SIX!'; wrap.appendChild(flash); wrap.appendChild(six);
+    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.textContent = 'SIX!'; var stag = document.createElement('div'); stag.className = 'bx-sixtag'; stag.innerHTML = '<b>Gifts that clear the boundary.</b><span>Your logo on every diary, pen, bottle and tee.</span>'; wrap.appendChild(flash); wrap.appendChild(six); wrap.appendChild(stag);
     var st = Stage(canvas, { dpr: 2 }), burst = Burst(st), ball = kit.coin(), bat = kit.bat(), c = new T.Group(), pivot = new T.Group();
     function finish() { if (done) return; done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); }
     function skip() { if (done) return; if (tl) tl.kill(); gsap.to(wrap, { opacity: 0, duration: 0.35, onComplete: finish }); }
@@ -368,13 +368,13 @@
         burst.fire(new T.Vector3(0, 0.1, 0.6)); gsap.fromTo(flash, { opacity: 0.95 }, { opacity: 0, duration: 0.5, ease: 'power2.out' });
         gsap.fromTo(canvas, { x: 0, y: 0 }, { x: 'random(-16,16)', y: 'random(-12,12)', duration: 0.04, repeat: 9, yoyo: true, ease: 'none', onComplete: function () { gsap.set(canvas, { x: 0, y: 0 }); } });
         gsap.fromTo(six, { autoAlpha: 1, scale: 0.2, rotation: -10 }, { scale: 1, rotation: -6, duration: 0.5, ease: 'elastic.out(1,0.4)' });
-        gsap.to(six, { autoAlpha: 0, duration: 0.3, delay: 1.1 });
+        gsap.fromTo(stag, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', delay: 0.55 });
         spin.v = 30; gsap.to(spin, { v: 8, duration: 1.4 });
         gsap.to(c.position, { x: -13, y: 9, z: -48, duration: 1.5, ease: 'power2.out' }); gsap.to(c.scale, { x: k * 0.45, y: k * 0.45, z: k * 0.45, duration: 1.5, ease: 'power1.out' });
       }, 1.25)
       .to(pivot.rotation, { z: -2.7, duration: 0.55, ease: 'power2.out' }, 1.27)
-      .to(pivot.position, { x: '+=7', y: '-=1.2', duration: 0.6, ease: 'power2.in' }, 1.9)
-      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 2.55);
+      .to(pivot.position, { x: '+=7', y: '-=1.2', duration: 0.6, ease: 'power2.in' }, 1.9).to({}, { duration: 0.1 }, 4.1)
+      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 3.5);
     var sk = $('.bx-skip', wrap); if (sk) sk.addEventListener('click', function (e) { e.stopPropagation(); skip(); }); wrap.addEventListener('pointerdown', skip);
     st.loop();
   }

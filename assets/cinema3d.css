@@ -123,3 +123,6 @@ html.bx-intro-on,html.bx-intro-on body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#bxIntro{display:none!important}}
 .bx-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .bx-six{position:absolute;left:50%;top:22%;translate:-50% 0;font:800 clamp(80px,16vw,200px)/1 var(--font-heading);letter-spacing:-.04em;color:#1a1a1a;opacity:0;visibility:hidden;pointer-events:none;-webkit-text-stroke:0;text-shadow:6px 6px 0 #c6f000}
+.bx-sixtag{position:absolute;left:50%;top:calc(22% + clamp(84px,16vw,190px));translate:-50% 0;width:min(92vw,620px);text-align:center;opacity:0;visibility:hidden;pointer-events:none;color:#1a1a1a}
+.bx-sixtag b{display:block;font:800 clamp(22px,4.2vw,38px)/1.1 var(--font-heading);letter-spacing:-.02em;text-wrap:balance}
+.bx-sixtag span{display:block;margin-top:8px;font:500 clamp(14px,2.2vw,18px)/1.4 var(--font-body,inherit);color:#33332e}
