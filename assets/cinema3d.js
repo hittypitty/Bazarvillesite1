@@ -89,6 +89,19 @@
       root.userData = { walls: walls, lid: lid, bow: bow, lidY: lid.position.y };
       return root;
     };
+    B.bat = function () {
+      var g = new T.Group(), wood = M(0xe2b97a, { roughness: 0.55, metalness: 0.02 }), dark = M(0x161616, { roughness: 0.7 }), lime = M(LIME, { roughness: 0.4 });
+      var blade = mesh(new T.BoxGeometry(0.62, 2.1, 0.26), wood); blade.position.y = -2.15; g.add(blade);
+      var edge = mesh(new T.BoxGeometry(0.64, 0.09, 0.28), M(0xa87a3c, { roughness: 0.6 })); edge.position.y = -3.2; g.add(edge);
+      var sh = mesh(new T.BoxGeometry(0.36, 0.32, 0.22), wood); sh.position.y = -0.94; g.add(sh);
+      var neck = mesh(new T.CylinderGeometry(0.09, 0.11, 0.9, 20), wood); neck.position.y = -0.45; g.add(neck);
+      var grip = mesh(new T.CylinderGeometry(0.12, 0.12, 0.62, 24), dark); grip.position.y = -0.1; g.add(grip);
+      for (var i = 0; i < 3; i++) { var r = mesh(new T.TorusGeometry(0.122, 0.014, 8, 24), lime); r.rotation.x = Math.PI / 2; r.position.y = 0.12 - i * 0.2; g.add(r); }
+      var cap = mesh(new T.SphereGeometry(0.125, 16, 12), dark); cap.position.y = 0.22; g.add(cap);
+      var band = mesh(new T.BoxGeometry(0.64, 0.12, 0.28), lime); band.position.y = -1.18; g.add(band);
+      var lg = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); lg.position.set(0, -2.0, 0.135); g.add(lg);
+      return g;
+    };
     B.coin = function () {
       var side = M(0xc6f000, { roughness: 0.28, metalness: 0.5 }), face = new T.MeshStandardMaterial({ map: logoTex('#c6f000'), transparent: true, roughness: 0.35, metalness: 0.1 });
       var g = new T.Group(), disc = mesh(new T.CylinderGeometry(1.2, 1.2, 0.2, 72), [side, M(0xc6f000, { roughness: 0.3, metalness: 0.2 }), M(0xc6f000, { roughness: 0.3, metalness: 0.2 })]);
@@ -331,45 +344,38 @@
     return { st: st, kit: kit, open: open, close: close };
   }
 
-  /* ------------------------------------------------------------------ INTRO: the BV logo flies in, slams down, flies off */
+  /* ------------------------------------------------------------------ INTRO (cricket): the Bazarville logo is the ball, a bat smashes it out of the screen */
   function mountIntro(kit) {
-    var T = THREE, wrap = $('#bxIntro'), canvas = $('canvas', wrap), html = document.documentElement, done = false;
-    function end() { if (done) return; done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} gsap.to(wrap, { opacity: 0, duration: 0.5, onComplete: function () { html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); } }); }
-    var st = Stage(canvas, { dpr: 2 }), burst = Burst(st), coin = kit.coin(), c = new T.Group(); c.add(coin); st.scene.add(c);
-    var sh = softShadow(T); sh.position.y = -1.75; sh.scale.set(0.01, 0.01, 1); st.scene.add(sh);
-    var asp = st.w / st.h, k = asp < 1 ? 0.7 : 1; c.scale.setScalar(k);
-    c.position.set(-7, 6, -26); coin.rotation.set(0.3, 0, 0.5);
-    var O = { s: 0 }, spin = { v: 0 };
-    st.tick.push(function (dt) { coin.rotation.y += spin.v * dt; });
-    var tl = gsap.timeline({ onComplete: end });
-    /* fly in, fast, from far away */
-    tl.to(c.position, { x: 0, y: 2.6, z: 0, duration: 0.95, ease: 'power3.out' }, 0.15)
-      .to(spin, { v: 16, duration: 0.2, ease: 'none' }, 0.15).to(spin, { v: 4, duration: 0.8, ease: 'power2.out' }, 0.35)
-      .to(coin.rotation, { x: -0.25, z: 0, duration: 0.9, ease: 'power2.out' }, 0.15)
-      /* hang for a beat, then drop */
-      .to(c.position, { y: 2.9, duration: 0.25, ease: 'sine.inOut' }, 1.1)
-      .add(function () { spin.v = 0; gsap.to(coin.rotation, { y: Math.round(coin.rotation.y / (Math.PI * 2)) * Math.PI * 2, duration: 0.25, ease: 'power2.out' }); }, 1.1)
-      .to(c.position, { y: -0.55, duration: 0.3, ease: 'power3.in' }, 1.4)
-      .to(sh.scale, { x: 4.2, y: 4.2, duration: 0.3, ease: 'power3.in' }, 1.4)
-      /* SLAM */
+    var T = THREE, wrap = $('#bxIntro'), canvas = $('canvas', wrap), html = document.documentElement, done = false, tl;
+    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.textContent = 'SIX!'; wrap.appendChild(flash); wrap.appendChild(six);
+    var st = Stage(canvas, { dpr: 2 }), burst = Burst(st), ball = kit.coin(), bat = kit.bat(), c = new T.Group(), pivot = new T.Group();
+    function finish() { if (done) return; done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); }
+    function skip() { if (done) return; if (tl) tl.kill(); gsap.to(wrap, { opacity: 0, duration: 0.35, onComplete: finish }); }
+    var asp = st.w / st.h, k = asp < 1 ? 0.62 : 0.8;
+    c.add(ball); c.scale.setScalar(k * 0.62); c.position.set(0.1, 0.5, -34); st.scene.add(c);
+    var bs = asp < 1 ? 0.62 : 0.9; pivot.scale.setScalar(bs); pivot.position.set(asp < 1 ? 1.5 : 2.3, 1.15, 0.5); pivot.add(bat); bat.rotation.y = 0.35; pivot.rotation.z = 2.6; st.scene.add(pivot);
+    pivot.position.x += 6;
+    var spin = { v: 0 }; st.tick.push(function (dt) { ball.rotation.z += spin.v * dt; });
+    tl = gsap.timeline({ onComplete: finish });
+    tl.to(pivot.position, { x: pivot.position.x - 6, duration: 0.6, ease: 'power2.out' }, 0.15)
+      .to(pivot.rotation, { z: 2.35, duration: 0.7, ease: 'sine.inOut' }, 0.3)
+      .to(c.position, { x: 0.1, y: 0.5, z: 0.2, duration: 1.05, ease: 'power1.in' }, 0.2)
+      .to(spin, { v: 14, duration: 0.3, ease: 'none' }, 0.2)
+      .to(pivot.rotation, { z: -1.2, duration: 0.3, ease: 'power2.in' }, 0.95)
+      /* CONTACT */
       .add(function () {
-        var o = new T.Vector3(0, -1.7, 0.4); burst.fire(o);
-        gsap.fromTo(canvas, { x: 0, y: 0 }, { x: 'random(-14,14)', y: 'random(-12,12)', duration: 0.045, repeat: 9, yoyo: true, ease: 'none', onComplete: function () { gsap.set(canvas, { x: 0, y: 0 }); } });
-      }, 1.7)
-      .to(c.scale, { x: k * 1.18, y: k * 0.78, z: k * 1.18, duration: 0.07, ease: 'power2.out' }, 1.7)
-      .to(c.scale, { x: k, y: k, z: k, duration: 0.7, ease: 'elastic.out(1,0.3)' }, 1.77)
-      .to(c.position, { y: 0.2, duration: 0.22, ease: 'power2.out' }, 1.72).to(c.position, { y: -0.55, duration: 0.26, ease: 'bounce.out' }, 1.94)
-      .to(coin.rotation, { x: -0.1, duration: 0.2 }, 1.72)
-      /* hold, then it flies off past the camera */
-      .add(function () { spin.v = 0; }, 2.6)
-      .to(coin.rotation, { y: '+=' + Math.PI * 4, x: -0.6, duration: 0.8, ease: 'power3.in' }, 2.65)
-      .to(c.position, { x: 5, y: 7, z: 5, duration: 0.8, ease: 'power3.in' }, 2.65)
-      .to(c.scale, { x: k * 0.15, y: k * 0.15, z: k * 0.15, duration: 0.8, ease: 'power2.in' }, 2.65)
-      .to(sh.scale, { x: 0.01, y: 0.01, duration: 0.4 }, 2.65)
-      .to(wrap, { opacity: 0, duration: 0.55, ease: 'power1.in' }, 2.95);
-    tl.eventCallback('onComplete', function () { done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); });
-    var sk = $('.bx-skip', wrap); function skip() { tl.kill(); done = false; end(); }
-    if (sk) sk.addEventListener('click', skip); wrap.addEventListener('pointerdown', skip);
+        gsap.to(tl, { timeScale: 0.12, duration: 0.04 }); setTimeout(function () { if (!done) gsap.to(tl, { timeScale: 1, duration: 0.15 }); }, 150);
+        burst.fire(new T.Vector3(0, 0.1, 0.6)); gsap.fromTo(flash, { opacity: 0.95 }, { opacity: 0, duration: 0.5, ease: 'power2.out' });
+        gsap.fromTo(canvas, { x: 0, y: 0 }, { x: 'random(-16,16)', y: 'random(-12,12)', duration: 0.04, repeat: 9, yoyo: true, ease: 'none', onComplete: function () { gsap.set(canvas, { x: 0, y: 0 }); } });
+        gsap.fromTo(six, { autoAlpha: 1, scale: 0.2, rotation: -10 }, { scale: 1, rotation: -6, duration: 0.5, ease: 'elastic.out(1,0.4)' });
+        gsap.to(six, { autoAlpha: 0, duration: 0.3, delay: 1.1 });
+        spin.v = 30; gsap.to(spin, { v: 8, duration: 1.4 });
+        gsap.to(c.position, { x: -13, y: 9, z: -48, duration: 1.5, ease: 'power2.out' }); gsap.to(c.scale, { x: k * 0.45, y: k * 0.45, z: k * 0.45, duration: 1.5, ease: 'power1.out' });
+      }, 1.25)
+      .to(pivot.rotation, { z: -2.7, duration: 0.55, ease: 'power2.out' }, 1.27)
+      .to(pivot.position, { x: '+=7', y: '-=1.2', duration: 0.6, ease: 'power2.in' }, 1.9)
+      .to(wrap, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 2.55);
+    var sk = $('.bx-skip', wrap); if (sk) sk.addEventListener('click', function (e) { e.stopPropagation(); skip(); }); wrap.addEventListener('pointerdown', skip);
     st.loop();
   }
 
