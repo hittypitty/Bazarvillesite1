@@ -17,8 +17,8 @@
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   var RM = function () { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var phone = function () { return window.innerWidth < 760; };
-  var loaded = {}, LOGO = null;
-  function loadLogo() { return new Promise(function (res) { var i = new Image(); i.onload = function () { LOGO = i; res(); }; i.onerror = res; i.src = 'assets/bv-logo.png?v=1'; }); }
+  var loaded = {}, LOGOS = {};
+  function loadLogo() { return Promise.all([['full', 'bv-logo'], ['black', 'bv-black'], ['lime', 'bv-lime']].map(function (d) { return new Promise(function (res) { var i = new Image(); i.onload = function () { LOGOS[d[0]] = i; res(); }; i.onerror = res; i.src = 'assets/' + d[1] + '.png?v=1'; }); })); }
   function load(src) {
     return loaded[src] || (loaded[src] = new Promise(function (res, rej) {
       var s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous';
@@ -61,7 +61,7 @@
       });
     }
     function mesh(geo, mat) { return new T.Mesh(geo, mat); }
-    function logoTex(fallback) { if (!LOGO) return tex(logoCanvas(fallback)); var t = new T.Texture(LOGO); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true; return t; }
+    function logoTex(kind) { kind = LOGOS[kind] ? kind : 'full'; if (!LOGOS[kind]) return tex(logoCanvas('#1a1a1a')); var t = new T.Texture(LOGOS[kind]); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true; return t; }
     function fit(g, h) { var b = new T.Box3().setFromObject(g), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()); g.children.forEach(function (ch) { ch.position.sub(c); }); var k = h / s.y; g.scale.setScalar(k); return g; }
     var B = {}, DARK = 0x0d0d0d, LIME = 0xc6f000;
 
@@ -77,7 +77,7 @@
         var wall = mesh(new T.BoxGeometry(S, H, W), dark); wall.position.y = H / 2; pivot.add(wall);
         var lin = mesh(new T.PlaneGeometry(S - 0.12, H - 0.1), lining); lin.rotation.y = Math.PI; lin.position.set(0, H / 2, -W / 2 - 0.003); pivot.add(lin);
         var band = mesh(new T.BoxGeometry(S + 0.01, 0.16, W + 0.012), lime); band.position.y = H * 0.62; pivot.add(band);
-        if (d[0] === 'f') { var lg = new T.Mesh(new T.PlaneGeometry(0.66, 0.66), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); lg.position.set(0, H * 0.3, W / 2 + 0.004); pivot.add(lg); }
+        if (d[0] === 'f') { var lg = new T.Mesh(new T.PlaneGeometry(0.66, 0.66), new T.MeshBasicMaterial({ map: logoTex('lime'), transparent: true })); lg.position.set(0, H * 0.3, W / 2 + 0.004); pivot.add(lg); }
         root.add(yaw); walls.push(pivot);
       });
       var lid = new T.Group(); lid.position.y = H + 0.08 + 0.17; root.add(lid);
@@ -99,44 +99,44 @@
       for (var i = 0; i < 3; i++) { var r = mesh(new T.TorusGeometry(0.122, 0.014, 8, 24), lime); r.rotation.x = Math.PI / 2; r.position.y = 0.12 - i * 0.2; g.add(r); }
       var cap = mesh(new T.SphereGeometry(0.125, 16, 12), dark); cap.position.y = 0.22; g.add(cap);
       var band = mesh(new T.BoxGeometry(0.64, 0.12, 0.28), lime); band.position.y = -1.18; g.add(band);
-      var lg = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); lg.position.set(0, -2.0, 0.135); g.add(lg);
+      var lg = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: logoTex('black'), transparent: true })); lg.position.set(0, -2.0, 0.135); g.add(lg);
       return g;
     };
     B.coin = function () {
-      var side = M(0xc6f000, { roughness: 0.28, metalness: 0.5 }), face = new T.MeshStandardMaterial({ map: logoTex('#c6f000'), transparent: true, roughness: 0.35, metalness: 0.1 });
+      var side = M(0xc6f000, { roughness: 0.28, metalness: 0.5 });
       var g = new T.Group(), disc = mesh(new T.CylinderGeometry(1.2, 1.2, 0.2, 72), [side, M(0xc6f000, { roughness: 0.3, metalness: 0.2 }), M(0xc6f000, { roughness: 0.3, metalness: 0.2 })]);
       disc.rotation.x = Math.PI / 2; g.add(disc);
-      [1, -1].forEach(function (d) { var f = new T.Mesh(new T.CircleGeometry(1.2, 72), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); f.position.z = d * 0.103; if (d < 0) f.rotation.y = Math.PI; g.add(f); });
+      [1, -1].forEach(function (d) { var f = new T.Mesh(new T.CircleGeometry(1.2, 72), new T.MeshBasicMaterial({ map: logoTex('full'), transparent: true })); f.position.z = d * 0.103; if (d < 0) f.rotation.y = Math.PI; g.add(f); });
       var rim = mesh(new T.TorusGeometry(1.2, 0.07, 16, 72), M(0x1a1a1a, { roughness: 0.3, metalness: 0.6 })); g.add(rim);
       return g;
     };
     B.gift = function () { var g = B.box(), wrap = new T.Group(); wrap.add(g); wrap.rotation.set(0.22, -0.5, 0); return fit(wrap, 2.1); };
 
     B.diary = function () {
-      var g = new T.Group(), leather = M(0x8a5429, { roughness: 0.62, metalness: 0.04 }), page = M(0xfaf3e3, { roughness: 0.9 });
+      var g = new T.Group(), leather = M(0xc99b5c, { roughness: 0.62, metalness: 0.04 }), page = M(0xfaf3e3, { roughness: 0.9 });
       var W = 1.3, H = 1.8;
       var back = mesh(new T.BoxGeometry(W, H, 0.07), leather); back.position.z = -0.15; g.add(back);
       var front = mesh(new T.BoxGeometry(W, H, 0.07), leather); front.position.z = 0.15; g.add(front);
-      var spine = mesh(new T.BoxGeometry(0.09, H, 0.37), M(0x70411d, { roughness: 0.62 })); spine.position.x = -W / 2 + 0.02; g.add(spine);
+      var spine = mesh(new T.BoxGeometry(0.09, H, 0.37), M(0xa87a3e, { roughness: 0.62 })); spine.position.x = -W / 2 + 0.02; g.add(spine);
       var pages = mesh(new T.BoxGeometry(W - 0.12, H - 0.1, 0.26), page); pages.position.set(0.03, 0, 0); g.add(pages);
       for (var i = 0; i < 6; i++) { var ln = mesh(new T.BoxGeometry(W - 0.1, 0.004, 0.265), M(0xd9ceb4)); ln.position.set(0.03, -H / 2 + 0.1 + i * ((H - 0.2) / 5), 0); g.add(ln); }
       var band = mesh(new T.BoxGeometry(0.07, H + 0.02, 0.4), M(0x1a1a1a, { roughness: 0.4 })); band.position.x = W / 2 - 0.16; g.add(band);
       var rb = mesh(new T.BoxGeometry(0.05, 0.5, 0.02), M(LIME, { roughness: 0.4 })); rb.position.set(0.2, -H / 2 - 0.2, 0.0); g.add(rb);
-      var logo = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); logo.position.set(-0.05, 0.25, 0.192); g.add(logo);
+      var logo = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), new T.MeshBasicMaterial({ map: logoTex('black'), transparent: true })); logo.position.set(-0.05, 0.25, 0.192); g.add(logo);
       g.rotation.set(0.1, -0.5, 0.05); return fit(g, 2.2);
     };
 
     B.pen = function () {
-      var g = new T.Group(), steel = M(0x1d2a4a, { metalness: 0.9, roughness: 0.22 }), gold = M(0xd9b24a, { metalness: 1, roughness: 0.2 });
+      var g = new T.Group(), steel = M(0xcdd2da, { metalness: 0.9, roughness: 0.25 }), gold = M(0xd9b24a, { metalness: 1, roughness: 0.2 });
       g.add(mesh(new T.CylinderGeometry(0.1, 0.1, 1.7, 40), steel));
-      var top = mesh(new T.CylinderGeometry(0.1, 0.1, 0.5, 40), M(0x243359, { metalness: 0.9, roughness: 0.22 })); top.position.y = 0.95; g.add(top);
+      var top = mesh(new T.CylinderGeometry(0.1, 0.1, 0.5, 40), M(0xb9bfc9, { metalness: 0.9, roughness: 0.25 })); top.position.y = 0.95; g.add(top);
       var btn = mesh(new T.CylinderGeometry(0.045, 0.05, 0.14, 24), gold); btn.position.y = 1.27; g.add(btn);
       var ring = mesh(new T.TorusGeometry(0.102, 0.022, 12, 40), gold); ring.rotation.x = Math.PI / 2; ring.position.y = 0.66; g.add(ring);
       var clip = mesh(new T.BoxGeometry(0.045, 0.7, 0.03), gold); clip.position.set(0, 0.95, 0.12); g.add(clip);
       var grip = mesh(new T.CylinderGeometry(0.1, 0.07, 0.55, 40), gold); grip.position.y = -1.1; g.add(grip);
       var cone = mesh(new T.ConeGeometry(0.07, 0.4, 32), steel); cone.position.y = -1.57; cone.rotation.x = Math.PI; g.add(cone);
       var tip = mesh(new T.CylinderGeometry(0.012, 0.03, 0.14, 16), M(0xcfd4dc, { metalness: 1, roughness: 0.15 })); tip.position.y = -1.84; g.add(tip);
-      var txt = new T.Mesh(new T.PlaneGeometry(0.17, 0.17), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); txt.position.set(0, 0.15, 0.103); g.add(txt);
+      var txt = new T.Mesh(new T.PlaneGeometry(0.17, 0.17), new T.MeshBasicMaterial({ map: logoTex('black'), transparent: true })); txt.position.set(0, 0.15, 0.103); g.add(txt);
       g.rotation.z = 0.42; return fit(g, 2.5);
     };
 
@@ -147,7 +147,7 @@
       var cap = mesh(new T.CylinderGeometry(0.27, 0.27, 0.34, 40), M(DARK, { roughness: 0.4, metalness: 0.2 })); cap.position.y = 1.3; g.add(cap);
       var lc = mesh(new T.TorusGeometry(0.2, 0.035, 12, 32), M(LIME)); lc.position.set(0, 1.56, 0); g.add(lc);
       var ring = mesh(new T.CylinderGeometry(0.565, 0.565, 0.05, 56), M(LIME, { roughness: 0.3, metalness: 0.3 })); ring.position.y = -0.7; g.add(ring);
-      var lab = new T.Mesh(new T.CylinderGeometry(0.566, 0.566, 0.7, 56, 1, true, -0.62, 1.24), new T.MeshStandardMaterial({ map: logoTex('#c6f000'), transparent: true, roughness: 0.4 })); lab.position.y = 0.0; g.add(lab);
+      var lab = new T.Mesh(new T.CylinderGeometry(0.566, 0.566, 0.7, 56, 1, true, -0.62, 1.24), new T.MeshStandardMaterial({ map: logoTex('black'), transparent: true, roughness: 0.4 })); lab.position.y = 0.0; g.add(lab);
       return fit(g, 2.5);
     };
 
@@ -159,7 +159,7 @@
       var rim = mesh(new T.TorusGeometry(0.6, 0.032, 14, 56), cer); rim.rotation.x = Math.PI / 2; rim.position.y = 0.575; g.add(rim);
       var cof = mesh(new T.CircleGeometry(0.55, 48), M(0x3b1f10, { roughness: 0.15 })); cof.rotation.x = -Math.PI / 2; cof.position.y = 0.38; g.add(cof);
       var h = mesh(new T.TorusGeometry(0.34, 0.075, 16, 40, Math.PI * 1.15), cer); h.position.set(0.7, 0.02, 0); h.rotation.z = -Math.PI * 0.575; g.add(h);
-      var lab = new T.Mesh(new T.CylinderGeometry(0.623, 0.563, 1.15, 56, 1, true, -0.95, 1.9), new T.MeshStandardMaterial({ map: logoTex('#c6f000'), transparent: true, roughness: 0.3 })); g.add(lab);
+      var lab = new T.Mesh(new T.CylinderGeometry(0.623, 0.563, 1.15, 56, 1, true, -0.95, 1.9), new T.MeshStandardMaterial({ map: logoTex('black'), transparent: true, roughness: 0.3 })); g.add(lab);
       g.rotation.x = 0.28; return fit(g, 1.9);
     };
 
@@ -167,19 +167,19 @@
       var g = new T.Group(), s = new T.Shape();
       s.moveTo(-0.34, 1.0); s.lineTo(-0.9, 0.86); s.lineTo(-1.58, 0.42); s.lineTo(-1.3, 0.0); s.lineTo(-0.84, 0.24); s.lineTo(-0.84, -1.0); s.lineTo(0.84, -1.0); s.lineTo(0.84, 0.24); s.lineTo(1.3, 0.0); s.lineTo(1.58, 0.42); s.lineTo(0.9, 0.86); s.lineTo(0.34, 1.0); s.quadraticCurveTo(0, 0.62, -0.34, 1.0);
       var geo = new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 4, curveSegments: 12 });
-      var body = mesh(geo, M(0x1b1b1b, { roughness: 0.95, metalness: 0 })); body.material.envMapIntensity = 0.4; body.position.z = -0.08; g.add(body);
-      var print = new T.Mesh(new T.PlaneGeometry(1.0, 1.0), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); print.position.set(0, -0.05, 0.145); g.add(print);
-      var col = mesh(new T.TorusGeometry(0.27, 0.035, 12, 40, Math.PI), M(0x2b2b2b, { roughness: 0.9 })); col.position.set(0, 0.9, 0.1); col.rotation.z = Math.PI; g.add(col);
+      var body = mesh(geo, M(0xeeeee6, { roughness: 0.95, metalness: 0 })); body.material.envMapIntensity = 0.5; body.position.z = -0.08; g.add(body);
+      var print = new T.Mesh(new T.PlaneGeometry(1.0, 1.0), new T.MeshBasicMaterial({ map: logoTex('black'), transparent: true })); print.position.set(0, -0.05, 0.145); g.add(print);
+      var col = mesh(new T.TorusGeometry(0.27, 0.035, 12, 40, Math.PI), M(0xcfcfc6, { roughness: 0.9 })); col.position.set(0, 0.9, 0.1); col.rotation.z = Math.PI; g.add(col);
       return fit(g, 2.3);
     };
 
     B.cap = function () {
-      var g = new T.Group(), c = M(0x14325c, { roughness: 0.85 }), c2 = M(0x0f2748, { roughness: 0.8 });
+      var g = new T.Group(), c = M(0xf1f1ea, { roughness: 0.85 }), c2 = M(0xd6d6cc, { roughness: 0.8 });
       g.add(mesh(new T.SphereGeometry(0.62, 40, 28, 0, Math.PI * 2, 0, Math.PI / 2), c));
       var vis = mesh(new T.CylinderGeometry(0.66, 0.66, 0.04, 40, 1, false, -Math.PI / 2 - 0.9 + Math.PI / 2 * 0, 1.8), c2);
       vis.geometry.rotateY(0); vis.scale.set(1, 1, 1.25); vis.position.set(0, 0.0, 0.0); vis.rotation.y = Math.PI / 2 - 0.9 + 0.0; vis.rotation.y = 0; g.add(vis);
       var btn = mesh(new T.SphereGeometry(0.05, 16, 16), M(LIME)); btn.position.y = 0.62; g.add(btn);
-      var lg = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), new T.MeshBasicMaterial({ map: logoTex('#c6f000'), transparent: true })); lg.position.set(0, 0.3, 0.6); lg.rotation.x = -0.35; g.add(lg);
+      var lg = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), new T.MeshBasicMaterial({ map: logoTex('black'), transparent: true })); lg.position.set(0, 0.3, 0.6); lg.rotation.x = -0.35; g.add(lg);
       g.rotation.set(0.15, 0.4, 0); return fit(g, 1.2);
     };
     return B;
