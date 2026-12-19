@@ -146,14 +146,26 @@ function filtered(){
     (!q || (p.name||"").toLowerCase().includes(q) || (p.cat||"").toLowerCase().includes(q) || String(p.id).includes(q) || (p.brand||"").toLowerCase().includes(q) || skuMatch(p,q)))
     .map((p,i)=>({p,i,s:stockTotal(p)})).sort((x,y)=>((y.s==null?-1:y.s)-(x.s==null?-1:x.s))||(x.i-y.i)).map(x=>x.p); /* highest stock first */
 }
+/* Apparel (tees, polos, caps…) keeps ONE tile with a colour/size picker — dozens of colours × sizes would make the grid endless.
+   Every other product with several colours (diary, bottle, mug…) gets one tile PER colour, with that colour's own photo and stock. */
+const APPAREL_RX = /apparel|t-?shirt|\btee\b|shirt|polo|hoodie|sweat|jacket|cap\b|uniform|garment|cloth|kurta|jersey|apron/i;
+const LETTER_SIZE_RX = /^(XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL)$/i;
+function isApparel(p){ return APPAREL_RX.test((p.cat||"")+" "+(p.name||"")) || (p.sizes||[]).some(z=>LETTER_SIZE_RX.test(String(z).trim())); }
+function tilesOf(p){
+  const colors = p.colors||[];
+  return (colors.length>1 && !isApparel(p)) ? colors.map(c=>({p, c})) : [{p, c:""}];
+}
 function renderGrid(){
-  const list = filtered();
-  $("#grid").innerHTML = list.length ? list.map(p=>{
-    const t = stockTotal(p), out = isOut(p), low = !out && t!=null && t<=5;
+  const tiles = filtered().flatMap(tilesOf);
+  $("#grid").innerHTML = tiles.length ? tiles.map(({p,c})=>{
+    const t = c ? colourLeft(p,c) : stockTotal(p);
+    const out = c ? (p.stock===false || (t!=null && t<=0)) : isOut(p), low = !out && t!=null && t<=5;
     const price = tierPrice(p, 1) || tierPrice(p, p.moq||1);
-    return `<button class="px-prod ${out?"out":""}" data-id="${p.id}">
-      <div class="px-prod-img" style="background-image:url('${esc(BazDS.thumb?BazDS.thumb(imgOf(p),360):imgOf(p))}')">${out?'<span class="px-prod-badge out">Out of stock</span>':low?`<span class="px-prod-badge low">${t} left</span>`:""}</div>
+    const cl = c ? (colorLabel(p,c) || "") : "";
+    return `<button class="px-prod ${out?"out":""}" data-id="${p.id}" data-c="${esc(c)}">
+      <div class="px-prod-img" style="background-image:url('${esc(BazDS.thumb?BazDS.thumb(imgOf(p,c),360):imgOf(p,c))}')">${out?'<span class="px-prod-badge out">Out of stock</span>':low?`<span class="px-prod-badge low">${t} left</span>`:""}</div>
       <div class="px-prod-info"><div class="px-prod-name">${esc(p.name)}</div>
+      ${c?`<div class="px-prod-col"><i class="px-dot" style="background:${esc(c)}"></i>${esc(cl||"Colour")}</div>`:""}
       <div class="px-prod-meta">${esc(p.cat||"")}${t!=null&&!out&&!low?` · ${t} in stock`:""}</div>
       <div class="px-prod-price">${price?money(price):"Set price"}</div></div><span class="px-prod-add" aria-hidden="true">+</span></button>`;
   }).join("") : '<div class="px-empty">No products found</div>';
@@ -163,7 +175,16 @@ $("#search").addEventListener("keydown", e => {
   if(e.key === "Enter"){ const ex = exactSku(e.target.value.trim()); if(ex){ openProduct(ex.p, ex.v); return; } const l = filtered(); if(l[0]){ openProduct(l[0]); } }
   if(e.key === "Escape"){ e.target.value = ""; renderGrid(); }
 });
-$("#grid").addEventListener("click", e => { const b = e.target.closest(".px-prod"); if(!b) return; const p = PRODUCTS.find(x=>String(x.id)===b.dataset.id); if(p) openProduct(p); });
+$("#grid").addEventListener("click", e => {
+  const b = e.target.closest(".px-prod"); if(!b) return; const p = PRODUCTS.find(x=>String(x.id)===b.dataset.id); if(!p) return;
+  const c = b.dataset.c;
+  if(c){   /* a colour tile: colour is already chosen — only ask for size if the product has several */
+    const sizes = p.sizes||[], prints = p.printOptions||[];
+    if(sizes.length<=1){ addLine(p, {color:c, size:sizes[0]||"", print:prints[0]?pName(prints[0]):"", extra:prints[0]?pExtra(prints[0]):0, qty:1}); return; }
+    openProduct(p, {color:c}); return;
+  }
+  openProduct(p);
+});
 
 /* ---------------- variant picker ---------------- */
 function openProduct(p, pre){
