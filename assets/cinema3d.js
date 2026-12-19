@@ -347,7 +347,7 @@
   /* ------------------------------------------------------------------ INTRO (cricket): the Bazarville logo is the ball, a bat smashes it out of the screen */
   function mountIntro(kit) {
     var T = THREE, wrap = $('#bxIntro'), canvas = $('canvas', wrap), html = document.documentElement, done = false, tl;
-    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.textContent = 'Talk about it'; wrap.appendChild(flash); wrap.appendChild(six);
+    var flash = document.createElement('div'); flash.className = 'bx-flash'; var six = document.createElement('div'); six.className = 'bx-six'; six.setAttribute('aria-label', 'Talk about it'); six.innerHTML = 'Talk about it'.split(' ').map(function (w) { return '<span class="w">' + w.split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join('') + '</span>'; }).join(' '); wrap.appendChild(flash); wrap.appendChild(six);
     var st = Stage(canvas, { dpr: 2 }), burst = Burst(st), ball = kit.coin(), bat = kit.bat(), c = new T.Group(), pivot = new T.Group();
     function finish() { if (done) return; done = true; try { sessionStorage.setItem('bxIntro', '1'); } catch (e) {} html.classList.remove('bx-intro-on'); st.destroy(); wrap.remove(); }
     function skip() { if (done) return; if (tl) tl.kill(); gsap.to(wrap, { opacity: 0, duration: 0.35, onComplete: finish }); }
@@ -356,7 +356,7 @@
     var bs = asp < 1 ? 0.62 : 0.9; pivot.scale.setScalar(bs); pivot.position.set(asp < 1 ? 1.5 : 2.3, 1.15, 0.5); pivot.add(bat); bat.rotation.y = 0.35; pivot.rotation.z = 2.6; st.scene.add(pivot);
     pivot.position.x += 6;
     var spin = { v: 0 }; st.tick.push(function (dt) { ball.rotation.z += spin.v * dt; });
-    tl = gsap.timeline({ onComplete: finish });
+    tl = gsap.timeline({ onComplete: finish, timeScale: 1.15 });
     tl.to(pivot.position, { x: pivot.position.x - 6, duration: 0.6, ease: 'power2.out' }, 0.15)
       .to(pivot.rotation, { z: 2.35, duration: 0.7, ease: 'sine.inOut' }, 0.3)
       .to(c.position, { x: 0.1, y: 0.5, z: 0.2, duration: 1.05, ease: 'power1.in' }, 0.2)
@@ -367,7 +367,7 @@
         gsap.to(tl, { timeScale: 0.12, duration: 0.04 }); setTimeout(function () { if (!done) gsap.to(tl, { timeScale: 1, duration: 0.15 }); }, 150);
         burst.fire(new T.Vector3(0, 0.1, 0.6)); gsap.fromTo(flash, { opacity: 0.95 }, { opacity: 0, duration: 0.5, ease: 'power2.out' });
         gsap.fromTo(canvas, { x: 0, y: 0 }, { x: 'random(-16,16)', y: 'random(-12,12)', duration: 0.04, repeat: 9, yoyo: true, ease: 'none', onComplete: function () { gsap.set(canvas, { x: 0, y: 0 }); } });
-        gsap.fromTo(six, { autoAlpha: 1, scale: 0.2, rotation: -10 }, { scale: 1, rotation: -6, duration: 0.55, ease: 'elastic.out(1,0.4)' });
+        gsap.set(six, { autoAlpha: 1 }); gsap.fromTo($$('i', six), { y: 90, scale: 1.7, rotation: 'random(-25,25)', autoAlpha: 0 }, { y: 0, scale: 1, rotation: 0, autoAlpha: 1, duration: 0.5, ease: 'back.out(2.4)', stagger: 0.035 });
         spin.v = 30; gsap.to(spin, { v: 8, duration: 1.4 });
         gsap.to(c.position, { x: -13, y: 9, z: -48, duration: 1.5, ease: 'power2.out' }); gsap.to(c.scale, { x: k * 0.45, y: k * 0.45, z: k * 0.45, duration: 1.5, ease: 'power1.out' });
       }, 1.25)
