@@ -173,6 +173,8 @@ tr.gh2 td{background:#f1f4ee}tr.gh2 .vn{padding-left:22px}tr.vrow2 td{background
 
 .kimg.dov{outline:2px dashed #0071e3;outline-offset:2px}.mainb{position:absolute;left:4px;bottom:4px;background:#0071e3;color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:6px;z-index:1}
 
+.sztype .inadd{display:inline-flex;gap:6px;align-items:center;margin-left:6px}.sztype .inadd input{width:110px;padding:4px 8px;font-size:12px}
+
 .pxscope{--ink:#14161a;--soft:#f3f4f1;--line:#e3e5e0;--mut:#6b7280;--acc:#c6f000;--on-acc:#14161a;--ok:#16a34a;--bad:#dc2626;--card:#fff;--r:12px}
 .pxscope *{box-sizing:border-box;margin:0;padding:0}
 .pxscope{height:100%}
@@ -648,8 +650,8 @@ body.paper-58 .pxscope #receipt{width:54mm}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="/assets/supabase-config.js"></script>
 <script>window.__POS_EMBED=true;</script>
-<script src="/assets/data-store.js?v=20261216e"></script>
-<script src="/assets/pos.js?v=20261216e"></script>
+<script src="/assets/data-store.js?v=20261219a"></script>
+<script src="/assets/pos.js?v=20261219a"></script>
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -803,7 +805,11 @@ function variantsOf(p) {
       category: p.cat || "", brand: p.brand || "", price: minPriceOf(p), published: p.status !== "draft",
       image: ((p.colorImages || {})[color + "|" + size] || (p.colorImages || {})[color] || [])[0] || (p.img || [])[0] || "", sku: bs + (color ? "-" + slug(cnameOf(p, color)) : "") + (size ? "-" + slug(size) : "") });
   };
-  if (!colors.length) { add("_total", "", ""); return rows; }
+  if (!colors.length) {
+    const nk = Object.keys(cs).filter(k => k.startsWith("|"));
+    if (nk.length || (sizes.length > 1 && cs._total == null)) new Set([...sizes, ...nk.map(k => k.slice(1))]).forEach(s => add("|" + s, "", s)); else add("_total", "", "");
+    return rows;
+  }
   for (const c of colors) {
     const szKeys = Object.keys(cs).filter(k => k.startsWith(c + "|"));
     if (szKeys.length) new Set([...sizes, ...szKeys.map(k => k.split("|")[1])]).forEach(s => add(c + "|" + s, c, s));
@@ -1105,6 +1111,24 @@ function prodForm(g) {
     `${EDIT ? `<button class="btn dng" id="e_del" style="margin-right:auto">Delete product</button>` : ""}<button class="btn" data-closem>Cancel</button><button class="btn pri" id="${I("go")}">${EDIT ? "Save changes" : "Save product"}</button>`, true);
   catBind(I("cat")); if (!EDIT) { const s = $i("cat"), o = document.createElement("option"); o.value = ""; o.textContent = "— Select category —"; s.insertBefore(o, s.firstChild); s.value = ""; }
   $i("pubb").onchange = () => { $i("web").hidden = !$i("pubb").checked; };
+  /* Size type: clothing letters or inches, auto-picked from the product name / category */
+  { const LET = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"], INCH = ["6 inch", "8 inch", "10 inch", "12 inch", "14 inch", "16 inch", "18 inch", "20 inch", "24 inch"];
+    const hasIn = a => a.some(x => /inch|\bin\b|"|″/i.test(x));
+    let typ = EDIT ? (hasIn(csv("sizes")) ? "in" : "let") : "let", touched = EDIT && csv("sizes").length > 0;
+    const box = document.createElement("div"); box.className = "sztype"; $i("sizes").parentElement.appendChild(box);
+    const setSizes = a => { $i("sizes").value = a.join(", "); $i("sizes").onchange(); draw(); };
+    const guess = () => { const t = ($i("name").value + " " + (catVal(I("cat")) || "")).toLowerCase(); if (/t-?shirt|tee\b|hoodie|polo|jacket|shirt|jersey|cap\b|apparel|sweat|trouser|pant|cloth|uniform/.test(t)) return "let"; if (/bag|sheet|frame|banner|poster|sticker|paper|roll|folder|file|wallet|tote|pouch|canvas|label|tag|flag|board|mat\b|pad\b/.test(t)) return "in"; return null; };
+    function draw() { const cur = csv("sizes"), base = typ === "in" ? INCH : LET, opts = [...base, ...cur.filter(c => ![...LET, ...INCH].some(o => o.toLowerCase() === c.toLowerCase()))];
+      box.innerHTML = `<div class="hint" style="margin:6px 0 4px"><b>Size type:</b> <button type="button" class="tchip ${typ === "let" ? "on" : ""}" data-ty="let">S · M · L · XL</button> <button type="button" class="tchip ${typ === "in" ? "on" : ""}" data-ty="in">Inches</button> <span id="${I("sznote")}"></span></div>
+      <div class="tchips">${opts.map(o => `<button type="button" class="tchip ${cur.some(c => c.toLowerCase() === o.toLowerCase()) ? "on" : ""}" data-sz="${esc(o)}">${esc(o)}</button>`).join("")}${typ === "in" ? `<span class="inadd"><input type="text" id="${I("szcus")}" placeholder="e.g. 13 x 15" autocomplete="off"><button type="button" class="btn sm" id="${I("szcusb")}">+ Add inch size</button></span>` : ""}</div>`;
+      box.querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { typ = b.dataset.ty; touched = true; draw(); });
+      box.querySelectorAll("[data-sz]").forEach(b => b.onclick = () => { touched = true; const a = csv("sizes"), i = a.findIndex(x => x.toLowerCase() === b.dataset.sz.toLowerCase()); if (i >= 0) a.splice(i, 1); else a.push(b.dataset.sz); setSizes(a); });
+      const add = $i("szcusb"); if (add) add.onclick = () => { let t = $i("szcus").value.trim().replace(/["″]|inches|inch|in\b/gi, "").replace(/\s*[x×*]\s*/gi, " x ").trim(); if (!t) return; t += " inch"; const a = csv("sizes"); if (!a.some(x => x.toLowerCase() === t.toLowerCase())) a.push(t); touched = true; setSizes(a); };
+    }
+    $i("sizes").addEventListener("input", draw);
+    const auto = () => { if (touched) return; const g = guess(); if (g && g !== typ) { typ = g; draw(); const n = $i("sznote"); if (n) n.textContent = "✨ auto-picked " + (g === "in" ? "inches" : "S/M/L/XL") + " from the product name"; } };
+    $i("name").addEventListener("input", () => setTimeout(auto, 400)); $i("cat").addEventListener("change", auto);
+    draw(); if (!EDIT) auto(); }
   /* ✨ Auto-select category & tags from the product name (same logic as the website admin) */
   { let catTouched = EDIT && !!p.cat && p.cat !== "Uncategorised", tagTouched = EDIT && ((p.professions || []).length || (p.purposes || []).length || (p.occasions || []).length) > 0, tmr;
     const cs = $i("cat"), TAGS = { prof: 0, purp: 1, occ: 2 }, uni = n => [...new Set(Object.values(TAG_MAP).flatMap(v => v[n]))].sort();
@@ -1121,7 +1145,7 @@ function prodForm(g) {
     if (!EDIT) run(); }
 
   const sizesNow = () => csv("sizes").filter(x => x.toLowerCase() !== "standard");
-  const stockKeys = () => { const sz = sizesNow(), out = []; if (!A.cols.length) return [["_total", "Total quantity"]]; A.cols.forEach(c => { if (sz.length > 1) sz.forEach(s => out.push([c.hex + "|" + s, (c.name || c.hex) + " / " + s])); else out.push([c.hex, c.name || c.hex]); }); return out; };
+  const stockKeys = () => { const sz = sizesNow(), out = []; if (!A.cols.length) return sz.length > 1 ? sz.map(x => ["|" + x, x]) : [["_total", "Total quantity"]]; A.cols.forEach(c => { if (sz.length > 1) sz.forEach(s => out.push([c.hex + "|" + s, (c.name || c.hex) + " / " + s])); else out.push([c.hex, c.name || c.hex]); }); return out; };
   let lastSig = ""; const drawStock = () => { if (EDIT) return; const sig = JSON.stringify(stockKeys()); if (sig === lastSig) return; lastSig = sig; $i("stock").innerHTML = `<div class="stg">${stockKeys().map(([k, l]) => `<label><span>${esc(l)}</span><input type="number" min="0" data-sk="${esc(k)}" value="${A.stock[k] != null ? A.stock[k] : ""}" placeholder="0"></label>`).join("")}</div>`; $$("#" + I("stock") + " [data-sk]").forEach(i => i.oninput = () => { A.stock[i.dataset.sk] = i.value; }); };
   const drawTiers = () => { $i("tiers").innerHTML = `<div class="tierhd"><span>Order quantity</span><span>Price per piece</span><span></span></div>` + A.tiers.map((t, i) => `<div class="trow"><label class="tq"><input type="number" min="1" data-tm="${i}" value="${t.min}" placeholder="1"><em>${i === 0 ? "pcs & above (base price)" : "pcs & above"}</em></label><label class="tp"><i>₹</i><input type="number" min="0" step="0.01" data-tp="${i}" value="${t.price}" placeholder="0.00"><em>per piece</em></label>${A.tiers.length > 1 ? `<button class="btn sm" type="button" data-td="${i}" title="Remove this slab">✕</button>` : `<span></span>`}</div>`).join("");
     $$("#" + I("tiers") + " [data-tm]").forEach(e => e.oninput = () => A.tiers[e.dataset.tm].min = e.value); $$("#" + I("tiers") + " [data-tp]").forEach(e => e.oninput = () => A.tiers[e.dataset.tp].price = e.value);

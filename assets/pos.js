@@ -91,7 +91,8 @@ function stockTotal(p){
 function hasSizeKeys(cs, color){ return !!color && Object.keys(cs).some(k=>k.startsWith(color+"|")); }
 function stockKey(p, color, size){
   const cs = p.colorStock||{};
-  if(color && size && cs[color+"|"+size]!=null) return color+"|"+size;
+  if(size && cs[(color||"")+"|"+size]!=null) return (color||"")+"|"+size;
+  if(!color && size && Object.keys(cs).some(k=>k.startsWith("|"))) return null;
   if(hasSizeKeys(cs, color)) return null;                       // this colour is tracked size-wise, this size isn't set
   return (color && cs[color]!=null) ? color : (cs._total!=null ? "_total" : null);
 }
