@@ -37,7 +37,6 @@
     <div class="ad-brand"><img src="assets/logo.png" alt=""><b>Bazarville</b></div>
     <nav class="ad-nav" id="adNav">
       <a href="#dashboard" data-view="dashboard" class="active">📊 Dashboard</a>
-      <a href="#products" data-view="products">📦 Products</a>
       <a href="#inventory" data-view="inventory">📋 Inventory</a>
       <a href="#collections" data-view="collections">🗂️ Collections</a>
       <a href="#enquiries" data-view="enquiries">💬 Enquiries / CRM</a>
@@ -77,24 +76,16 @@
       </div>
     </section>
 
-    <!-- Products -->
-    <section class="ad-view" id="view-products" style="display:none">
-      <div class="ad-header"><h1>Products</h1><p>Everything shown in the public catalogue.</p>
-        <div style="display:flex;gap:10px">
+    <!-- Inventory -->
+    <section class="ad-view" id="view-inventory" style="display:none">
+      <div class="ad-header"><h1>Inventory</h1><p>Products, stock and counter billing, in one place.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn-outline" id="recheckImagesBtn" title="Diagnostic only — does not change any saved data">🔍 Recheck image links</button>
           <button class="btn btn-outline" id="bulkUploadBtn">⬆ Bulk Upload (CSV)</button>
           <button class="btn btn-primary" id="addProductBtn">+ Add Product</button>
         </div>
       </div>
       <div id="imageCheckResults"></div>
-      <div class="ad-table-wrap">
-        <table class="ad-table" id="productsTable"></table>
-      </div>
-    </section>
-
-    <!-- Inventory -->
-    <section class="ad-view" id="view-inventory" style="display:none">
-      <div class="ad-header"><h1>Inventory</h1><p>Stock control and counter billing, in one place.</p></div>
       <div class="ad-inv-tabs">
         <button type="button" class="ad-inv-tab active" data-invtab="stock">📋 Stock List</button>
         <button type="button" class="ad-inv-tab" data-invtab="pos">🧾 POS Billing</button>
@@ -537,7 +528,7 @@
 <script src="assets/data-store.js"></script>
 <script src="assets/script.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="assets/admin.js?v=20261217a"></script>
+<script src="assets/admin.js?v=20261219a"></script>
 <script src="assets/words-en.js"></script>
 <script src="assets/typing-assist.js"></script>
 </body></html>

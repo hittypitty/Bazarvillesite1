@@ -59,7 +59,6 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   // function has run, so they must be declared up here too.
   const ALL_SECTIONS = [
     {id:"dashboard",   label:"📊 Dashboard"},
-    {id:"products",    label:"📦 Products"},
     {id:"inventory",   label:"📋 Inventory (Stock, POS Billing, History)"},
     {id:"collections", label:"🗂️ Collections"},
     {id:"enquiries",   label:"💬 Enquiries / CRM"},
@@ -159,6 +158,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     if(currentAdmin.role==="super_admin") return true;
     if(view==="roles") return false;
     if(!Array.isArray(currentAdmin.permissions)) return view!=="settings"; // legacy: pre-migration Catalog Manager
+    // Products tab was merged into Inventory: either tick now opens Inventory.
+    if(view==="inventory") return currentAdmin.permissions.includes("inventory") || currentAdmin.permissions.includes("products");
     return currentAdmin.permissions.includes(view);
   }
   function firstAllowedView(){
@@ -167,6 +168,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   }
 
   function switchView(name){
+    if(name==="products"){ name="inventory"; if(location.hash!=="#inventory") location.hash="#inventory"; }
     if(!canView(name) && !(name==="roles" && currentAdmin && currentAdmin.role==="super_admin")) name = firstAllowedView();
     document.querySelectorAll(".ad-view").forEach(v=>v.style.display = "none");
     const target = document.querySelector("#view-"+name);
@@ -438,6 +440,11 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <div class="inv-card-dots">${(p.colors||[]).slice(0,8).map(c=>`<i class="pos-cart-dot" style="background:${c}" title="${(p.colorNames&&p.colorNames[c])||c}"></i>`).join("")}</div>
           <button type="button" class="btn btn-primary btn-sm pos-product-addbtn inv-update-btn" data-id="${p.id}">✏️ Update stock</button>
           <button type="button" class="ad-stock-toggle ${p.stock?'in':'out'} inv-card-toggle" data-id="${p.id}">${p.stock?'Mark out of stock':'Mark in stock'}</button>
+          <div class="ad-row-actions inv-card-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="AdminUI.editProduct(${p.id})">✏️ Edit product</button>
+            <a class="ad-icon-btn" title="View on site" href="product.html?id=${p.id}" target="_blank" rel="noopener">👁️</a>
+            <button type="button" class="ad-icon-btn danger" title="Delete product" onclick="AdminUI.deleteProduct(${p.id})">🗑️</button>
+          </div>
         </div>
       </div>`;}).join("") : `<p class="ad-hint" style="grid-column:1/-1">No products match this search/filter.</p>`;
     table.innerHTML = `<tr><th></th><th></th><th>Product</th><th>Category</th><th>Colours / Sizes</th><th>Total stock</th><th>Status</th><th></th></tr>` +
@@ -452,7 +459,10 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <td class="inv-variants">${(p.colors||[]).map(c=>`<i class="pos-cart-dot" style="background:${c}" title="${(p.colorNames&&p.colorNames[c])||c}"></i>`).join("")}<div class="inv-sizes">${(p.sizes||[]).join(" · ")}</div></td>
           <td>${t==null?`<span class="inv-total muted">Not tracked</span>`:`<span class="inv-total ${t<=0?"zero":t<=5?"low":""}">${t} pcs</span>`}</td>
           <td><button type="button" class="ad-stock-toggle ${p.stock?'in':'out'}" data-id="${p.id}">${p.stock?'In stock':'Out of stock'}</button></td>
-          <td><button type="button" class="btn btn-primary btn-sm inv-update-btn" data-id="${p.id}">✏️ Update stock</button></td>
+          <td><div class="ad-row-actions"><button type="button" class="btn btn-primary btn-sm inv-update-btn" data-id="${p.id}">✏️ Update stock</button>
+            <button type="button" class="ad-icon-btn" title="Edit product" onclick="AdminUI.editProduct(${p.id})">✏️</button>
+            <a class="ad-icon-btn" title="View on site" href="product.html?id=${p.id}" target="_blank" rel="noopener">👁️</a>
+            <button type="button" class="ad-icon-btn danger" title="Delete product" onclick="AdminUI.deleteProduct(${p.id})">🗑️</button></div></td>
         </tr>`;}).join("") : `<tr><td colspan="8"><p class="ad-hint" style="margin:14px 0">No products match this search/filter.</p></td></tr>`);
     const scope = [table, grid].filter(Boolean);
     scope.forEach(root=>root.querySelectorAll(".inv-update-btn").forEach(btn=>btn.addEventListener("click", ()=>openStockModal(Number(btn.dataset.id)))));
