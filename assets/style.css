@@ -1310,5 +1310,3 @@ body{overflow-x:clip}
 .pcard{border:2px solid #c9cdbb;box-shadow:0 1px 2px rgba(26,26,26,.05),0 6px 16px -10px rgba(26,26,26,.18)}
 .pcard:hover{border-color:var(--lime-deep);box-shadow:0 0 0 1px var(--lime-deep),0 26px 48px -18px rgba(26,26,26,.28)}
 .pcard .pimg{border-bottom:1.5px solid #e3e6d8}
-.pcard-colour{display:flex;align-items:center;gap:6px;margin:2px 0 6px;font-size:13px;font-weight:700;color:var(--ink)}
-.pcard-colour i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none}
