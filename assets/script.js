@@ -359,7 +359,7 @@ function computeCardBadge(p){
 // discount off the price shown.
 // A product with no real price (all tiers missing or ₹0) never shows a price anywhere — enquiry via WhatsApp only.
 function hasPrice(p){ const t = Array.isArray(p && p.tiers) ? p.tiers : []; return t.some(x=>x && Number(x.price)>0); }
-function productCard(p){
+function productCard(p, hex){
   const t = tierFor(p, p.moq);
   const wished = isWishlisted(p.id);
   const badge = computeCardBadge(p);
@@ -377,11 +377,16 @@ function productCard(p){
   // invent a number for.
   const rawTiers = Array.isArray(p.tiers) ? p.tiers : [];
   const hasPricing = rawTiers.length>0 && rawTiers.some(x=>x && x.price>0);
+  const cImg = hex && p.colorImages && p.colorImages[hex] && p.colorImages[hex][0];
+  const href = `product.html?id=${p.id}${hex?"&color="+encodeURIComponent(hex):""}`;
+  const cLabel = hex ? (colorName(p,hex)||hex) : "";
+  const cardName = hex ? `${p.name} - ${cLabel}` : p.name;
   return `<div class="pcard-wrap" data-pid="${p.id}"><div class="pcard tilt">
-    <a href="product.html?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" alt="${p.name}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
+    <a href="${href}"><div class="pimg"><img src="${T(cImg||p.img[0],480)}" alt="${String(cardName).replace(/"/g,'&quot;')}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
     <div class="pbody">
       ${p.profession? `<span class="pcat">${p.profession}</span>` : ""}
-      <h3><a href="product.html?id=${p.id}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
+      <h3><a href="${href}" title="${String(cardName).replace(/"/g,'&quot;')}">${p.name}</a></h3>
+      ${hex? `<div class="pcard-colour"><i style="background:${hex}"></i>${cLabel}</div>` : ""}
       ${hasPricing ? `
       <div class="pprice-row">
         <span class="pprice">${money(t.price)}</span><small class="pprice-unit">/ pc</small>
@@ -406,9 +411,17 @@ function waLink(p, qty, printOpt, color, size, extra){
   return `https://wa.me/${SETTINGS.whatsappNumber||"919827869031"}?text=${msg}`;
 }
 
-function renderGrid(target, list){
+/* Catalogue listing: a non-apparel product with several colours (diary, bottle, mug...) shows one card per colour.
+   Apparel (tees, polos, caps...) keeps a single card so the grid doesn't explode with colour x size. */
+const APPAREL_RX = /apparel|t-?shirt|\btee\b|shirt|polo|hoodie|sweat|jacket|cap\b|uniform|garment|cloth|kurta|jersey|apron/i;
+const LETTER_SIZE_RX = /^(XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL)$/i;
+function isApparelProduct(p){ return APPAREL_RX.test((p.cat||"")+" "+(p.name||"")) || (p.sizes||[]).some(z=>LETTER_SIZE_RX.test(String(z).trim())); }
+function colourCards(list){
+  return list.flatMap(p=> (Array.isArray(p.colors) && p.colors.length>1 && !isApparelProduct(p)) ? p.colors.map(c=>({p,c})) : [{p,c:""}]);
+}
+function renderGrid(target, list, perColour){
   const el = document.querySelector(target); if(!el) return;
-  el.innerHTML = list.map(productCard).join("");
+  el.innerHTML = perColour ? colourCards(list).map(x=>productCard(x.p, x.c)).join("") : list.map(p=>productCard(p)).join("");
   attachTilt(el.querySelectorAll(".tilt"));
 }
 
@@ -598,7 +611,7 @@ function initFilters(){
     if(state.sort==="moq-asc") list.sort((a,b)=>a.moq-b.moq);
     if(state.sort==="newest") list.sort((a,b)=>b.id-a.id);
     document.querySelector("#resultCount").textContent = list.length + " products";
-    renderGrid("#productGrid", list);
+    renderGrid("#productGrid", list, true);
   }
 
   document.querySelectorAll("[data-profession]").forEach(chip=>chip.addEventListener("click",()=>{
@@ -1607,6 +1620,10 @@ function initProductPage(){
   updateGalleryForSelection();
   initProductViews(p);
   setTimeout(()=>refreshStock(),0);
+  // Opened from a per-colour catalogue card: preselect that colour.
+  const wantColor = new URLSearchParams(location.search).get("color");
+  const wantIdx = wantColor ? p.colors.findIndex(c=>String(c).toLowerCase()===wantColor.toLowerCase()) : -1;
+  if(wantIdx>0){ const sw = document.querySelector('.swatch[data-c="'+wantIdx+'"]'); if(sw) setTimeout(()=>sw.click(),0); }
   document.querySelectorAll(".swatch").forEach(s=>s.addEventListener("click",()=>{
     document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("active")); s.classList.add("active");
     // If this colour has its own photos saved (admin → Edit Product → Colour-specific
