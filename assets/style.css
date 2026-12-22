@@ -1305,3 +1305,8 @@ body{overflow-x:clip}
 .swatches{padding:5px;margin:0 0 0 -5px}
 .sizerow{padding:3px 3px 3px 0}
 .pd-layout .reveal-right{padding-left:8px!important}
+
+/* Product cards: clear outline so each card reads as its own slab on the white page */
+.pcard{border:2px solid #c9cdbb;box-shadow:0 1px 2px rgba(26,26,26,.05),0 6px 16px -10px rgba(26,26,26,.18)}
+.pcard:hover{border-color:var(--lime-deep);box-shadow:0 0 0 1px var(--lime-deep),0 26px 48px -18px rgba(26,26,26,.28)}
+.pcard .pimg{border-bottom:1.5px solid #e3e6d8}
