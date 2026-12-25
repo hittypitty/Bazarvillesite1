@@ -1544,6 +1544,8 @@ function initProductPage(){
         <img src="${T(src,1000)}" alt="${(i===0 && p.image_alt) ? String(p.image_alt).replace(/"/g,'&quot;') : p.name+' — view '+(i+1)}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
       </div>`;
     }).join("");
+    // 1-2 photos: stacked, filling the height of the details panel (no empty strip under them on desktop)
+    grid.classList.toggle("pd-few", galleryImages.length <= 2);
     // Mobile only (see .pd-gallery-grid's max-width:640px rule in style.css):
     // the grid becomes a one-photo-per-screen scroll-snap slider there, so
     // these dots are the "which photo am I on" indicator a slider needs —
