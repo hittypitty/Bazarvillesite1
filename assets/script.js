@@ -267,6 +267,8 @@ function ref(){ return "BZV-" + Math.random().toString(36).slice(2,6).toUpperCas
    "photo unavailable" placeholder so the gap is immediately visible instead
    of silently invisible — read-only, it never touches any stored data. */
 const T = (u,w,q)=> (window.BazDS && BazDS.thumb) ? BazDS.thumb(u,w,q) : u;
+/* Responsive images: phone-sized + larger versions of the same photo, the browser picks the right one */
+const SS = (u,ws,sizes)=> `srcset="${ws.map(w=>T(u,w)+" "+w+"w").join(", ")}" sizes="${sizes}"`;
 const IMG_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
     <rect width="400" height="400" fill="#f1f1ee"/>
@@ -280,6 +282,7 @@ const IMG_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
 );
 function imgFallback(el){
   if(!el || el.src === IMG_FALLBACK_SVG) return;
+  el.removeAttribute("srcset"); el.removeAttribute("sizes"); // fallbacks below must win over any srcset candidate
   // CDN thumbnail failed? retry once with the original full-size URL first.
   try{
     const u = new URL(el.src);
@@ -378,7 +381,7 @@ function productCard(p){
   const rawTiers = Array.isArray(p.tiers) ? p.tiers : [];
   const hasPricing = rawTiers.length>0 && rawTiers.some(x=>x && x.price>0);
   return `<div class="pcard-wrap" data-pid="${p.id}"><div class="pcard tilt">
-    <a href="product.html?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" alt="${p.name}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
+    <a href="product.html?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${p.name}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
     <div class="pbody">
       ${p.profession? `<span class="pcat">${p.profession}</span>` : ""}
       <h3><a href="product.html?id=${p.id}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
@@ -434,7 +437,7 @@ function renderCollections(target, list=COLLECTIONS){
     const hp = (typeof SETTINGS !== "undefined" && SETTINGS && SETTINGS.homepage) || {};
     if(sec) sec.style.display = (!list || !list.length || hp.showCollections === false) ? "none" : "";
   }
-  el.innerHTML = list.map(c=>`<a class="coll" href="collection.html?name=${encodeURIComponent(c.name)}"><img src="${T(c.img,640)}" alt="${c.name}" loading="lazy" decoding="async"><div class="ov"><b>${c.name}</b><span>${c.tag}</span></div></a>`).join("");
+  el.innerHTML = list.map(c=>`<a class="coll" href="collection.html?name=${encodeURIComponent(c.name)}"><img src="${T(c.img,640)}" ${SS(c.img,[320,480,640,960],"(max-width:640px) 90vw, (max-width:1000px) 45vw, 400px")} alt="${c.name}" loading="lazy" decoding="async"><div class="ov"><b>${c.name}</b><span>${c.tag}</span></div></a>`).join("");
 }
 
 // Prev/next arrow buttons for the "Trending Products" slider (#collGrid is a
@@ -1044,7 +1047,7 @@ function initMobileNav(){
   const drawer = document.createElement("nav");
   drawer.id = "mobileNavDrawer"; drawer.className = "mnav-drawer";
   drawer.innerHTML = `
-    <div class="mnav-head"><a class="brand" href="index.html"><img src="assets/logo.png" alt="Bazarville"><b>Bazarville</b></a><button type="button" class="mnav-close" aria-label="Close menu">✕</button></div>
+    <div class="mnav-head"><a class="brand" href="index.html"><img src="assets/logo-96.png" srcset="assets/logo-96.png 96w, assets/logo-192.png 192w, assets/logo.png 447w" sizes="48px" width="48" height="48" alt="Bazarville"><b>Bazarville</b></a><button type="button" class="mnav-close" aria-label="Close menu">✕</button></div>
     <div class="mnav-links">
       <a href="products.html">Shop Products</a>
       <a href="galaxy.html">Shop by Profession</a>
@@ -1541,7 +1544,7 @@ function initProductPage(){
     grid.innerHTML = galleryImages.map((src,i)=>{
       const spanFull = (galleryImages.length % 2 === 1) && (i === galleryImages.length - 1);
       return `<div class="pd-gallery-cell${spanFull?' span2':''}" data-i="${i}">
-        <img src="${T(src,1000)}" alt="${(i===0 && p.image_alt) ? String(p.image_alt).replace(/"/g,'&quot;') : p.name+' — view '+(i+1)}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
+        <img src="${T(src,1000)}" ${SS(src,[480,720,1000],"(max-width:640px) 100vw, 50vw")} alt="${(i===0 && p.image_alt) ? String(p.image_alt).replace(/"/g,'&quot;') : p.name+' — view '+(i+1)}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
       </div>`;
     }).join("");
     // 1-2 photos: stacked, filling the height of the details panel (no empty strip under them on desktop)
