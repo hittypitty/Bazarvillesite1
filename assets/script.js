@@ -2131,6 +2131,7 @@ function initHeroImages(){
     const el = document.querySelector("#"+id);
     const url = SETTINGS.heroImages && SETTINGS.heroImages[map[id]];
     if(!el || !url) return;
+    el.removeAttribute("srcset"); el.removeAttribute("sizes");
     el.src = url;
     el.style.display = "block";
     const banner = document.querySelector("#hqBanner");

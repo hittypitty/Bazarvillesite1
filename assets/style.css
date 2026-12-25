@@ -308,7 +308,7 @@ img{max-width:100%;display:block}
 /* ---- footer ---- */
 .footer{background:#101010;color:#c9c9c4;margin-top:0;padding:60px 0 24px;border-top:3px solid var(--lime)}
 .footgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:30px}
-.footer h4{color:#fff;font-size:14.5px;margin-bottom:14px}
+.footer h4,.footer h3{color:#fff;font-size:14.5px;margin-bottom:14px}
 .footer a,.footer p{font-size:13.5px;line-height:2;color:#9d9d97}
 .footer a:hover{color:var(--lime)}
 .fbrand{display:flex;align-items:center;gap:9px;margin-bottom:14px}

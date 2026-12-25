@@ -1,0 +1,23 @@
+# Bazarville
+
+> Bazarville is India's digital showroom for corporate gifting and bulk custom merchandise. Companies browse a catalogue of branded diaries, apparel, bottles, mugs, pens, bags and gift hampers, compare quantity-based pricing, and raise a structured bulk enquiry on WhatsApp. Delivery is pan-India. Online payment is not available; orders are confirmed with the Bazarville team after the enquiry.
+
+## What we offer
+- Custom branded corporate gifts and merchandise with your logo
+- 5,000+ products, with minimum order quantity (MOQ) and slab pricing shown on each product page
+- Shop by product, by profession, or by budget
+- Design approval before dispatch, and pan-India shipping
+
+## Key pages
+- [Home](https://www.bazarville.com/): overview and gifting line-up
+- [All products](https://www.bazarville.com/products): the full catalogue with filters
+- [Shop by profession](https://www.bazarville.com/galaxy): gift ideas by profession
+- [About Bazarville](https://www.bazarville.com/about): who we are
+- [Contact](https://www.bazarville.com/contact): phone, email and WhatsApp
+- [Track an enquiry](https://www.bazarville.com/track): follow up on a bulk enquiry
+- [Sitemap](https://www.bazarville.com/sitemap.xml): every product page
+
+## Contact
+- Email: order@bazarville.com
+- Phone and WhatsApp: +91 98278 69031
+- Website: https://www.bazarville.com/
