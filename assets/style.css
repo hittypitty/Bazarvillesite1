@@ -1360,3 +1360,11 @@ body{overflow-x:clip}
 .gc-ic{position:absolute;right:14px;top:14px;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--ic,#a6e22e);border:2px solid #1b1b1b;box-shadow:3px 3px 0 #1b1b1b;transform:translateZ(30px) rotate(8deg);transition:transform .3s}
 .gc-card:hover .gc-ic{transform:translateZ(60px) rotate(-6deg) scale(1.1)}
 .gc-card b{padding-right:64px}
+
+/* fix: icon in flow above the text, smaller depth so text no longer drifts out of the card */
+.gc-card{padding:18px;gap:6px;min-height:190px}
+.gc-ic{position:relative;right:auto;top:auto;margin-bottom:10px;width:52px;height:52px;transform:translateZ(14px) rotate(-6deg)}
+.gc-card:hover .gc-ic{transform:translateZ(22px) rotate(4deg) scale(1.08)}
+.gc-card b{padding-right:0;transform:translateZ(8px)}
+.gc-card span,.gc-card em{transform:translateZ(4px)}
+.gc-card em{margin-top:auto}
