@@ -381,10 +381,10 @@ function productCard(p){
   const rawTiers = Array.isArray(p.tiers) ? p.tiers : [];
   const hasPricing = rawTiers.length>0 && rawTiers.some(x=>x && x.price>0);
   return `<div class="pcard-wrap" data-pid="${p.id}"><div class="pcard tilt">
-    <a href="product.html?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${p.name}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
+    <a href="/product?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${p.name}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
     <div class="pbody">
       ${p.profession? `<span class="pcat">${p.profession}</span>` : ""}
-      <h3><a href="product.html?id=${p.id}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
+      <h3><a href="/product?id=${p.id}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
       ${hasPricing ? `
       <div class="pprice-row">
         <span class="pprice">${money(t.price)}</span><small class="pprice-unit">/ pc</small>
@@ -738,8 +738,9 @@ function initNavSearch(){
    read the price/availability/name correctly instead of guessing from prose. */
 function applyProductSeo(p){
   const setKw = v=>{ let k=document.querySelector('meta[name="keywords"]'); if(!k){ k=document.createElement("meta"); k.name="keywords"; document.head.appendChild(k); } k.setAttribute("content", v); };
-  const title = p.metaTitle || `${p.name} | Bazarville`;
-  const desc = p.metaDescription || `${p.name} — bulk & corporate gifting from Bazarville. MOQ ${p.moq} pcs, quantity-based pricing, structured WhatsApp enquiry.`;
+  const lowestTier = Math.min(...safeTiers(p).map(t=>t.price).filter(x=>x>0), Infinity);
+  const title = p.metaTitle || `${p.name} – Bulk Order with Logo | Bazarville`;
+  const desc = p.metaDescription || `${p.name} for corporate gifting in bulk across India. MOQ ${p.moq} pcs${isFinite(lowestTier)?`, bulk price from ₹${lowestTier}/pc`:""}, logo printing, design proof before dispatch. Enquire on WhatsApp.`;
   document.title = title;
   let metaDesc = document.querySelector('meta[name="description"]');
   if(!metaDesc){ metaDesc = document.createElement("meta"); metaDesc.name = "description"; document.head.appendChild(metaDesc); }
@@ -1003,7 +1004,7 @@ ${p.colors.length?`        <div class="opt-title">Colour</div>
         <p class="ad-hint" style="margin-top:14px">MOQ ${p.moq} pcs • Bulk enquiry from ${p.bulk} pcs</p>
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">
           <a class="btn btn-wa btn-sm" id="qvWaBtn" target="_blank" href="${waLink(p, p.moq)}">🟢 WhatsApp Enquiry</a>
-          <a class="btn btn-primary btn-sm" href="product.html?id=${p.id}">View full details →</a>
+          <a class="btn btn-primary btn-sm" href="/product?id=${p.id}">View full details →</a>
         </div>
       </div>
     </div>`;
@@ -1133,7 +1134,7 @@ function initComparePage(){
   }
   const rows = [
     {label:"", render:p=>`<img src="${T(p.img[0],200)}" alt="${p.name}" style="width:90px;height:90px;object-fit:contain;border-radius:10px;background:var(--soft)" onerror="imgFallback(this)">`},
-    {label:"Product", render:p=>`<a href="product.html?id=${p.id}"><b>${p.name}</b></a>`},
+    {label:"Product", render:p=>`<a href="/product?id=${p.id}"><b>${p.name}</b></a>`},
     {label:"Price", render:p=>money(tierFor(p,p.moq).price)+" / pc"},
     {label:"MOQ", render:p=>p.moq+" pcs"},
     {label:"Material / Brand", render:p=>p.brand||"—"},

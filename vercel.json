@@ -1,19 +1,94 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [{ "source": "/sitemap.xml", "destination": "/api/sitemap" }, { "source": "/pos-login", "destination": "/inventory?mode=pos" }, { "source": "/inventory/pos", "destination": "/inventory?mode=pos" }],
+  "rewrites": [
+    {
+      "source": "/product",
+      "destination": "/api/product"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/pos-login",
+      "destination": "/inventory?mode=pos"
+    },
+    {
+      "source": "/inventory/pos",
+      "destination": "/inventory?mode=pos"
+    }
+  ],
   "redirects": [
-    { "source": "/index", "destination": "/", "permanent": true },
-    { "source": "/:path*", "has": [{ "type": "host", "value": "bazarville.com" }], "destination": "https://www.bazarville.com/:path*", "permanent": true }
+    {
+      "source": "/index",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "bazarville.com"
+        }
+      ],
+      "destination": "https://www.bazarville.com/:path*",
+      "permanent": true
+    }
   ],
   "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
-    ]},
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] },
-    { "source": "/(admin|pos|pos-login|inventory|dashboard|account|quote|order-confirmation|checkout)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
-    { "source": "/(inventory|inventory/pos|inventory.html|admin|admin.html|pos|pos.html|pos-login)", "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }] }
-  ]
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(admin|pos|pos-login|inventory|dashboard|account|quote|order-confirmation|checkout)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(inventory|inventory/pos|inventory.html|admin|admin.html|pos|pos.html|pos-login)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/product.js": {
+      "includeFiles": "assets/{product-shell.html,supabase-config.js}"
+    },
+    "api/sitemap.js": {
+      "includeFiles": "assets/supabase-config.js"
+    }
+  }
 }
