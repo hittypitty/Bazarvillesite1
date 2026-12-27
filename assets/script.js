@@ -381,7 +381,7 @@ function productCard(p){
   const rawTiers = Array.isArray(p.tiers) ? p.tiers : [];
   const hasPricing = rawTiers.length>0 && rawTiers.some(x=>x && x.price>0);
   return `<div class="pcard-wrap" data-pid="${p.id}"><div class="pcard tilt">
-    <a href="/product?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${p.name}" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
+    <a href="/product?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${String(p.name).replace(/"/g,"&quot;")} with custom logo print" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
     <div class="pbody">
       ${p.profession? `<span class="pcat">${p.profession}</span>` : ""}
       <h3><a href="/product?id=${p.id}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
@@ -1572,7 +1572,7 @@ function initProductPage(){
     grid.innerHTML = galleryImages.map((src,i)=>{
       const spanFull = (galleryImages.length % 2 === 1) && (i === galleryImages.length - 1);
       return `<div class="pd-gallery-cell${spanFull?' span2':''}" data-i="${i}">
-        <img src="${T(src,1000)}" ${SS(src,[480,720,1000],"(max-width:640px) 100vw, 50vw")} alt="${(i===0 && p.image_alt) ? String(p.image_alt).replace(/"/g,'&quot;') : p.name+' — view '+(i+1)}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
+        <img src="${T(src,1000)}" ${SS(src,[480,720,1000],"(max-width:640px) 100vw, 50vw")} alt="${(i===0 && p.image_alt) ? String(p.image_alt).replace(/"/g,'&quot;') : p.name+' with custom logo print — view '+(i+1)}" loading="${i<2?'eager':'lazy'}" decoding="async" onerror="imgFallback(this)">
       </div>`;
     }).join("");
     // 1-2 photos: stacked, filling the height of the details panel (no empty strip under them on desktop)
@@ -2232,6 +2232,12 @@ function applyBrandColor(hex){
 /* ---------- brand font (admin-editable via Settings) ---------- */
 function applyBrandFont(id){
   const preset = FONT_PRESETS.find(f=>f.id===id) || FONT_PRESETS[0];
+  // only Inter + Plus Jakarta Sans ship in the page <head>; load any other chosen preset's family on demand
+  if(preset.id!=="inter" && !document.querySelector('link[data-brandfont="'+preset.id+'"]')){
+    const l=document.createElement("link"); l.rel="stylesheet"; l.dataset.brandfont=preset.id;
+    l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(preset.label).replace(/%20/g,"+")+":wght@400;500;600;700&display=swap";
+    document.head.appendChild(l);
+  }
   document.documentElement.style.setProperty("--font-body", preset.body);
   document.documentElement.style.setProperty("--font-heading", preset.heading);
 }
