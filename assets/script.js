@@ -776,6 +776,33 @@ function applyProductSeo(p){
   });
 }
 
+/* ---------- SEO landing pages (/corporate-gifting-india, /custom-water-bottles-bulk-india, ...): a product grid filtered by data attributes ---------- */
+function initLandingPage(){
+  const el = document.querySelector("#lpGrid"); if(!el) return;
+  const kws = (el.dataset.kw||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const max = Number(el.dataset.max)||0, occ = (el.dataset.occ||"").toLowerCase();
+  const low = p=> Math.min(...safeTiers(p).map(t=>t.price).filter(x=>x>0), Infinity);
+  let list = publishedProducts();
+  if(max) list = list.filter(p=> low(p) < max);
+  if(kws.length || occ){
+    const hit = list.filter(p=>{
+      const hay = [p.name,p.cat,p.brand].concat(p.tags||[]).join(" ").toLowerCase();
+      const byKw = kws.some(k=>hay.includes(k));
+      const occs = (p.occasions&&p.occasions.length?p.occasions:[p.occasion]).map(x=>String(x||"").toLowerCase());
+      return byKw || (occ && occs.includes(occ));
+    });
+    list = hit;
+  }
+  list.sort((a,b)=> (b.stock?1:0)-(a.stock?1:0));
+  if(!list.length){
+    const more = document.querySelector("#lpMore"); if(more) more.hidden = false;
+    el.innerHTML = '<p style="grid-column:1/-1">New products for this range are being added. Raise an enquiry and we will share options that fit your quantity and budget.</p>';
+    return;
+  }
+  renderGrid("#lpGrid", list.slice(0,24));
+  const more = document.querySelector("#lpMore"); if(more) more.hidden = false;
+}
+
 /* ---------- cart (localStorage — no backend needed until checkout) ---------- */
 const CART_KEY = "bzv_cart";
 function getCart(){ try{ return JSON.parse(localStorage.getItem(CART_KEY))||[]; }catch(e){ return []; } }
@@ -2262,7 +2289,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   renderWishBadge();
   renderCompareBar();
   const inits = [initTopbarSlider, initTestimonialSlider, renderTrustedBrands, ()=>renderCollections("#collGrid"), initCollSlider,
-    initFilters, initProductPage, initGalaxy, initDashboard, initTrack, initCollectionPage,
+    initFilters, initLandingPage, initProductPage, initGalaxy, initDashboard, initTrack, initCollectionPage,
     initFaq, initParallax, initHeroTilt, initHeroImages, renderHeroQuestions, initHeroSearch, initReveal, initCounters,
     initCartPage, initCheckoutPage, initOrderConfirmPage, initAccountPage, initQuotePage, initNavSearch,
     initMobileNav, initFooterCollapse, initWishlistPage, initComparePage, initRecentlyViewedSection];

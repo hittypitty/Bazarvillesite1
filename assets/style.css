@@ -1322,3 +1322,13 @@ body{overflow-x:clip}
 }
 
 .foot-nap{display:inline-block;margin-top:8px;font-size:13px;line-height:1.5;opacity:.8}
+
+/* SEO landing pages */
+.lp-copy{max-width:820px}
+.lp-copy h2{margin:0 0 12px}
+.lp-copy h3{margin:22px 0 8px}
+.lp-copy p{line-height:1.7;margin:0 0 12px}
+.lp-copy ul{margin:0 0 14px;padding-left:20px;line-height:1.7}
+.lp-links{display:flex;flex-wrap:wrap;gap:8px 16px}
+.lp-links a{text-decoration:underline;text-underline-offset:3px}
+.lp-more{margin:20px 0 0;text-align:center}
