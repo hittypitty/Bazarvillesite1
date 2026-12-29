@@ -787,6 +787,9 @@ const BazDS = (function(){
   }
   async function getQuoteByRef(ref){
     const sb = getClient(); if(!sb) return null;
+    // preferred: one-row RPC (quotes table is no longer publicly readable); falls back to the old query until the SQL fix is applied
+    const r = await sb.rpc("get_quote_by_ref", { p_ref: ref });
+    if(!r.error) return (r.data && r.data[0]) || null;
     const { data, error } = await sb.from("quotes").select("*").eq("ref", ref).single();
     if(error){ console.error("getQuoteByRef:", error.message); return null; }
     return data;
