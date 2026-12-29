@@ -21,6 +21,11 @@
   ],
   "redirects": [
     {
+      "source": "/product.html",
+      "destination": "/product",
+      "permanent": true
+    },
+    {
       "source": "/index",
       "destination": "/",
       "permanent": true
