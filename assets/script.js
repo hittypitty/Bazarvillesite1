@@ -2259,6 +2259,8 @@ function getTiltMult(){
 
 /* ---------- shared: nav + ticker duplication + init ---------- */
 document.addEventListener("DOMContentLoaded", async ()=>{
+  // skeleton cards while the catalogue loads (replaced by renderGrid as soon as data arrives)
+  ["#productGrid","#lpGrid","#similarGrid"].forEach(sel=>{ const g=document.querySelector(sel); if(g && !g.children.length) g.innerHTML = Array(8).fill('<div class="sk-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line sk-short"></div></div>').join(""); });
   document.querySelectorAll(".ticker").forEach(t=>{ if(!t.dataset.doubled){ t.innerHTML += t.innerHTML; t.dataset.doubled = "1"; } });
 
   // Load the live catalogue from Supabase. If it's not configured yet (fresh

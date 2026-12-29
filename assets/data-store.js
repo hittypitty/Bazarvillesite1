@@ -101,14 +101,27 @@ const BazDS = (function(){
     };
   }
 
+  // Public pages keep the product rows in sessionStorage for 2 minutes, so moving between pages
+  // does not re-download the whole catalogue each time. Admin / inventory / POS always read live data.
+  const PCACHE_KEY = "bzv_products_v1", PCACHE_TTL = 120000;
+  const isStaffPage = () => /\/(admin|inventory|pos|pos-login|dashboard)(\.html)?$/i.test(location.pathname);
+  function clearProductCache(){ try{ sessionStorage.removeItem(PCACHE_KEY); }catch(e){} }
   async function getProducts(){
     const sb = getClient(); if(!sb) return [];
+    if(!isStaffPage()){
+      try{
+        const c = JSON.parse(sessionStorage.getItem(PCACHE_KEY) || "null");
+        if(c && Date.now() - c.t < PCACHE_TTL && Array.isArray(c.rows) && c.rows.length) return c.rows.map(dbToApp);
+      }catch(e){}
+    }
     const { data, error } = await sb.from("products").select("*").order("id");
     if(error){ console.error("getProducts:", error.message); return []; }
+    if(!isStaffPage()){ try{ sessionStorage.setItem(PCACHE_KEY, JSON.stringify({t:Date.now(), rows:data})); }catch(e){ /* too big or blocked: just skip caching */ } }
     return data.map(dbToApp);
   }
 
   async function upsertProduct(product){
+    clearProductCache();
     const sb = getClient(); if(!sb) return null;
     const row = appToDb(product);
     const id = row.id;
@@ -172,6 +185,7 @@ const BazDS = (function(){
   }
 
   async function deleteProduct(id){
+    clearProductCache();
     const sb = getClient(); if(!sb) return false;
     const { error } = await sb.from("products").delete().eq("id", id);
     if(error){ console.error("deleteProduct:", error.message); throw error; }

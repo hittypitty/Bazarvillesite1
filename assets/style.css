@@ -1368,3 +1368,12 @@ body{overflow-x:clip}
 .gc-card b{padding-right:0;transform:translateZ(8px)}
 .gc-card span,.gc-card em{transform:translateZ(4px)}
 .gc-card em{margin-top:auto}
+
+/* skeleton loaders */
+.sk-card{border:2px solid #e5e7eb;border-radius:16px;padding:12px;background:#fff}
+.sk-img,.sk-line{background:linear-gradient(90deg,#eef0f3 25%,#f7f8fa 50%,#eef0f3 75%);background-size:200% 100%;animation:skm 1.2s linear infinite;border-radius:10px}
+.sk-img{aspect-ratio:1/1;margin-bottom:12px}
+.sk-line{height:14px;margin-bottom:8px}
+.sk-short{width:55%}
+@keyframes skm{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk-img,.sk-line{animation:none}}
