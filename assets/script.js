@@ -946,6 +946,7 @@ function buildEnquiryModal(){
       <div class="enq-field"><label>Phone number *</label><input type="tel" id="enqPhone" required placeholder="10-digit mobile number"></div>
       <div class="enq-field"><label>What product are you looking for? *</label><textarea id="enqProduct" required placeholder="e.g. Black keychain - 5 pcs" rows="2"></textarea><small class="enq-hint">Write the product and quantity together, like: Black keychain - 5 pcs</small></div>
       <div class="enq-field"><label>Order deadline</label><input type="date" id="enqDeadline"></div>
+      <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website</label><input type="text" id="enqWebsite" name="website" tabindex="-1" autocomplete="off"></div>
       <button type="submit" class="btn btn-wa" style="width:100%;margin-top:6px">🟢 Send via WhatsApp</button>
     </form>
   </div>`;
@@ -962,7 +963,7 @@ function buildEnquiryModal(){
     if(!name || !phone || !product) return; // required fields — the inputs' own "required" already stops this in practice
 
     // Best-effort CRM copy — never blocks or delays the WhatsApp redirect below.
-    BazDS.submitGeneralEnquiry({name, phone, product, deadline}).catch(()=>{});
+    BazDS.submitGeneralEnquiry({name, phone, product, deadline, hp: (document.querySelector("#enqWebsite")||{}).value}).catch(()=>{});
 
     const lines = [
       "Hi Bazarville! I'd like to raise an enquiry — here are my details:",

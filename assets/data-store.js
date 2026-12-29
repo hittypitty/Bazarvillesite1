@@ -101,6 +101,28 @@ const BazDS = (function(){
     };
   }
 
+  // ---- bot guard (no third-party service): honeypot + minimum fill time + per-browser rate limit + sanity checks.
+  // A blocked submit looks successful to the sender (nothing is written), so bots get no signal to adapt to.
+  const T0 = Date.now();
+  const Guard = {
+    rate(kind, max, windowMs){
+      try{
+        const k = "bzv_rl_" + kind, now = Date.now();
+        const arr = (JSON.parse(localStorage.getItem(k) || "[]")).filter(t => now - t < windowMs);
+        if(arr.length >= max) return false;
+        arr.push(now); localStorage.setItem(k, JSON.stringify(arr)); return true;
+      }catch(e){ return true; } // storage blocked: do not lock real people out
+    },
+    tooFast(minMs){ return Date.now() - T0 < minMs; },
+    sane({name, phone, product}){
+      const digits = String(phone || "").replace(/\D/g, "");
+      if(phone != null && (digits.length < 10 || digits.length > 13)) return false;
+      if(name != null && !/[A-Za-z\u0900-\u097F]{2}/.test(name)) return false;
+      if(product != null && (String(product).match(/https?:\/\//gi) || []).length > 1) return false; // link-spam
+      return true;
+    }
+  };
+
   // Public pages keep the product rows in sessionStorage for 2 minutes, so moving between pages
   // does not re-download the whole catalogue each time. Admin / inventory / POS always read live data.
   const PCACHE_KEY = "bzv_products_v1", PCACHE_TTL = 120000;
@@ -346,6 +368,7 @@ const BazDS = (function(){
 
   async function logEnquiry({ref, productId, productName, quantity}){
     const sb = getClient(); if(!sb) return false;
+    if(!Guard.rate("log", 10, 600000)) return false;
     const { error } = await sb.from("enquiries").insert({ ref, product_id:productId, product_name:productName, quantity });
     if(error) console.error("logEnquiry:", error.message); // non-fatal — never block the WhatsApp redirect on this
     return !error;
@@ -357,8 +380,9 @@ const BazDS = (function(){
    *  enquiries table has no dedicated columns for, so they're folded into
    *  `notes` as a readable block rather than needing a schema migration.
    *  Never blocks or fails the WhatsApp redirect this is called alongside. */
-  async function submitGeneralEnquiry({name, phone, email, product, quantity, deadline}){ // email/quantity now optional (form no longer asks)
+  async function submitGeneralEnquiry({name, phone, email, product, quantity, deadline, hp}){ // email/quantity now optional (form no longer asks)
     const sb = getClient(); if(!sb) return false;
+    if(hp || Guard.tooFast(2500) || !Guard.sane({name, phone, product}) || !Guard.rate("enq", 5, 600000)) return true; // silently dropped
     const ref = "BZV-" + Math.random().toString(36).slice(2,8).toUpperCase();
     const notesLines = [
       `Name: ${name}`, `Phone: ${phone}`,
@@ -569,6 +593,7 @@ const BazDS = (function(){
   /* ---------- customer accounts (separate from admin auth above) ---------- */
   async function customerSignUp({email, password, fullName, companyName, phone}){
     const sb = getClient(); if(!sb) throw new Error("Supabase not configured");
+    if(!Guard.rate("signup", 3, 3600000)) throw new Error("Too many sign-up attempts from this device. Please try again in an hour.");
     const { data, error } = await sb.auth.signUp({
       email, password,
       options: { data: { account_type: "customer", full_name: fullName, company_name: companyName, phone } }
