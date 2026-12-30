@@ -1879,7 +1879,7 @@ function initReveal(){
   if(!targets.length || !("IntersectionObserver" in window)) { targets.forEach(t=>t.classList.add("in")); return; }
   const io = new IntersectionObserver((entries)=>{
     entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, {threshold:.15, rootMargin:"0px 0px -60px 0px"});
+  }, {threshold:.01, rootMargin:"0px 0px -40px 0px"}); // tall blocks (the product list) can never be 15% visible, so a low threshold
   targets.forEach(t=>io.observe(t));
   // safety net: never leave content hidden indefinitely
   setTimeout(()=>{ targets.forEach(t=>t.classList.add("in")); }, 4000);
@@ -2263,7 +2263,7 @@ function getTiltMult(){
 /* ---------- shared: nav + ticker duplication + init ---------- */
 document.addEventListener("DOMContentLoaded", async ()=>{
   // skeleton cards while the catalogue loads (replaced by renderGrid as soon as data arrives)
-  ["#productGrid","#lpGrid","#similarGrid"].forEach(sel=>{ const g=document.querySelector(sel); if(g && !g.children.length) g.innerHTML = Array(8).fill('<div class="sk-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line sk-short"></div></div>').join(""); });
+  ["#productGrid","#lpGrid","#similarGrid"].forEach(sel=>{ const g=document.querySelector(sel); if(g && !g.children.length){ const rv=g.closest(".reveal, .reveal-zoom, .reveal-left, .reveal-right"); if(rv) rv.classList.add("in"); } if(g && !g.children.length) g.innerHTML = Array(8).fill('<div class="sk-card" aria-hidden="true"><div class="sk-img"></div><div class="sk-line"></div><div class="sk-line sk-short"></div></div>').join(""); });
   document.querySelectorAll(".ticker").forEach(t=>{ if(!t.dataset.doubled){ t.innerHTML += t.innerHTML; t.dataset.doubled = "1"; } });
 
   // Load the live catalogue from Supabase. If it's not configured yet (fresh
