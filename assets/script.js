@@ -412,6 +412,8 @@ function waLink(p, qty, printOpt, color, size, extra){
 function renderGrid(target, list){
   const el = document.querySelector(target); if(!el) return;
   el.innerHTML = list.map(productCard).join("");
+  // the first row is on screen straight away: load it now (not lazily) and ahead of everything else
+  el.querySelectorAll(".pimg img").forEach((im,i)=>{ if(i<4){ im.loading="eager"; im.setAttribute("fetchpriority","high"); } });
   attachTilt(el.querySelectorAll(".tilt"));
 }
 
@@ -2269,9 +2271,15 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   // built-in demo data so the site never shows up blank.
   try{
     const [products, collections, settings] = await Promise.all([
-      BazDS.getProducts(), BazDS.getCollections(), BazDS.getSettings()
+      BazDS.getProducts({ lite: !!document.querySelector("#productGrid, #lpGrid, #heroImg1, #pd-root") }), BazDS.getCollections(), BazDS.getSettings()
     ]);
     PRODUCTS = products.length ? products : DEFAULT_PRODUCTS;
+    // the product page needs the full row (colour galleries, colour stock, 360 view) for the one product it shows
+    if(document.querySelector("#pd-root")){
+      const pid = Number(new URLSearchParams(location.search).get("id"));
+      const full = pid ? await BazDS.getProductFull(pid).catch(()=>null) : null;
+      if(full){ const i = PRODUCTS.findIndex(x=>x.id===full.id); if(i>=0) PRODUCTS[i] = full; else PRODUCTS.push(full); }
+    }
     COLLECTIONS = collections || [];
     SETTINGS = (settings && settings.whatsappNumber) ? settings : DEFAULT_SETTINGS;
   }catch(err){

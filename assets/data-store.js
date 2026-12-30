@@ -125,21 +125,49 @@ const BazDS = (function(){
 
   // Public pages keep the product rows in sessionStorage for 2 minutes, so moving between pages
   // does not re-download the whole catalogue each time. Admin / inventory / POS always read live data.
-  const PCACHE_KEY = "bzv_products_v1", PCACHE_TTL = 120000;
+  const PCACHE_TTL = 120000, PCACHE_STALE = 6*3600000;
+  const LITE_COLS = "id,name,cat,profession,professions,purpose,occasion,purposes,occasions,brand,moq,bulk,stock,status,colors,sizes,print_options,tiers,images,trending,slug,meta_title,meta_description,updated_at";
   const isStaffPage = () => /\/(admin|inventory|pos|pos-login|dashboard)(\.html)?$/i.test(location.pathname);
-  function clearProductCache(){ try{ sessionStorage.removeItem(PCACHE_KEY); }catch(e){} }
-  async function getProducts(){
-    const sb = getClient(); if(!sb) return [];
-    if(!isStaffPage()){
-      try{
-        const c = JSON.parse(sessionStorage.getItem(PCACHE_KEY) || "null");
-        if(c && Date.now() - c.t < PCACHE_TTL && Array.isArray(c.rows) && c.rows.length) return c.rows.map(dbToApp);
-      }catch(e){}
+  function clearProductCache(){ try{ sessionStorage.removeItem("bzv_products_v1"); sessionStorage.removeItem("bzv_products_lite_v1"); }catch(e){} }
+  // Listing pages ask for {lite:true}: same products without the heavy per-colour gallery/stock/360 columns, which
+  // the product page loads for just the one product it shows. Public pages also keep the rows in sessionStorage:
+  // fresh for 2 minutes, then shown instantly while a background refresh updates the copy for the next page.
+  async function fetchProductRows(sb, lite){
+    if(lite){
+      const r = await sb.from("products").select(LITE_COLS).order("id");
+      if(!r.error) return r.data;
+      console.warn("lite product query failed, using full query:", r.error.message);
     }
     const { data, error } = await sb.from("products").select("*").order("id");
-    if(error){ console.error("getProducts:", error.message); return []; }
-    if(!isStaffPage()){ try{ sessionStorage.setItem(PCACHE_KEY, JSON.stringify({t:Date.now(), rows:data})); }catch(e){ /* too big or blocked: just skip caching */ } }
-    return data.map(dbToApp);
+    if(error){ console.error("getProducts:", error.message); return null; }
+    return data;
+  }
+  async function getProducts(opts){
+    const sb = getClient(); if(!sb) return [];
+    const lite = !!(opts && opts.lite) && !isStaffPage();
+    const key = lite ? "bzv_products_lite_v1" : "bzv_products_v1";
+    const save = rows => { if(!isStaffPage()){ try{ sessionStorage.setItem(key, JSON.stringify({t:Date.now(), rows})); }catch(e){} } };
+    if(!isStaffPage()){
+      try{
+        const c = JSON.parse(sessionStorage.getItem(key) || "null");
+        if(c && Array.isArray(c.rows) && c.rows.length){
+          const age = Date.now() - c.t;
+          if(age < PCACHE_TTL) return c.rows.map(dbToApp);
+          if(age < PCACHE_STALE){ fetchProductRows(sb, lite).then(r => { if(r) save(r); }).catch(()=>{}); return c.rows.map(dbToApp); }
+        }
+      }catch(e){}
+    }
+    const rows = await fetchProductRows(sb, lite);
+    if(!rows) return [];
+    save(rows);
+    return rows.map(dbToApp);
+  }
+  // One product with every column (colour galleries, colour stock, 360 view) — for the product page.
+  async function getProductFull(id){
+    const sb = getClient(); if(!sb) return null;
+    const { data, error } = await sb.from("products").select("*").eq("id", id).maybeSingle();
+    if(error || !data) return null;
+    return dbToApp(data);
   }
 
   async function upsertProduct(product){
@@ -802,7 +830,7 @@ const BazDS = (function(){
   }
 
   return {
-    titleCase, getClient, getProducts, upsertProduct, deleteProduct,
+    titleCase, getClient, getProducts, getProductFull, upsertProduct, deleteProduct,
     getCollections, upsertCollection, deleteCollection,
     getSettings, updateSettings, updateTrustedBrands, updateHomepage,
     logEnquiry, submitGeneralEnquiry, getEnquiries, updateEnquiry, addManualLead, uploadImage, uploadFile, thumb,
