@@ -29,6 +29,12 @@
       "destination": "/product",
       "permanent": true
     },
+    { "source": "/en-gb/:path*", "destination": "/:path*", "permanent": true },
+    { "source": "/collections/:path*", "destination": "/products", "permanent": true },
+    { "source": "/collections", "destination": "/products", "permanent": true },
+    { "source": "/products/:handle", "destination": "/products", "permanent": true },
+    { "source": "/blogs/:path*", "destination": "/", "permanent": true },
+    { "source": "/pages/:path*", "destination": "/about", "permanent": true },
     { "source": "/careers", "destination": "/about", "permanent": true },
     { "source": "/client-stories", "destination": "/about", "permanent": true },
     { "source": "/shipping", "destination": "/contact#shipping", "permanent": true },
