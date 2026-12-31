@@ -29,10 +29,11 @@ function ssrBlock(p, s) {
   return `<article class="pd-ssr" style="max-width:760px;margin:8px auto 24px">
 <p style="margin:0 0 6px;font-size:13px">${esc(p.cat || "")}</p>
 <h1 style="font-size:30px;line-height:1.2;margin:0 0 10px">${esc(p.name)}</h1>
-<p style="margin:0 0 12px">${esc(s.desc0 || `${p.name} for corporate gifting and bulk orders. Minimum order ${s.moq} pcs, quantity-based pricing, logo printing and design approval before dispatch. Raise a structured enquiry on WhatsApp.`)}</p>
+<p style="margin:0 0 12px">${esc(s.desc0 ? `${p.name}: ${s.desc0}` : `${p.name} for corporate gifting and bulk orders. Minimum order ${s.moq} pcs, quantity-based pricing, logo printing and design approval before dispatch. Raise a structured enquiry on WhatsApp.`)}</p>
 ${s.details.length ? `<ul style="margin:0 0 12px;padding-left:18px">${s.details.slice(0, 12).map(d => `<li>${esc(typeof d === "string" ? d : (d.label ? d.label + ": " + d.value : JSON.stringify(d)))}</li>`).join("")}</ul>` : ""}
 ${rows ? `<table style="border-collapse:collapse;margin:0 0 12px"><caption style="text-align:left;font-weight:700;margin-bottom:4px">Bulk pricing</caption><tbody>${rows}</tbody></table>` : ""}
-<p style="margin:0">Minimum order quantity: ${s.moq} pcs. Delivery across India.</p>
+<p style="margin:0 0 8px">Minimum order quantity: ${s.moq} pcs. Delivery across India.</p>
+<p style="margin:0">${esc(s.title.replace(/\s*[|–-]\s*Bazarville\s*$/i, ""))}: Bazarville supplies ${esc(p.name)} for corporate gifting, employee kits and events, with your logo printed and a design proof approved before dispatch.</p>
 </article>`;
 }
 
