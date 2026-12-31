@@ -303,7 +303,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <td><span class="ad-badge ${p.stock?'in':'out'}">${p.stock?'In stock':'Out of stock'}</span></td>
           <td><span class="ad-badge ${isDraft?'out':'in'}">${isDraft?'Draft':'Published'}</span></td>
           <td><div class="ad-row-actions">
-            <a class="ad-icon-btn" title="View on site" href="/product?id=${p.id}" target="_blank" rel="noopener">👁️</a>
+            <a class="ad-icon-btn" title="View on site" href="${BazDS.productPath(p)}" target="_blank" rel="noopener">👁️</a>
             <button class="ad-icon-btn" title="Edit" onclick="AdminUI.editProduct(${p.id})">✏️</button>
             <button class="ad-icon-btn danger" title="Delete" onclick="AdminUI.deleteProduct(${p.id})">🗑️</button>
           </div></td>
@@ -442,7 +442,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <button type="button" class="ad-stock-toggle ${p.stock?'in':'out'} inv-card-toggle" data-id="${p.id}">${p.stock?'Mark out of stock':'Mark in stock'}</button>
           <div class="ad-row-actions inv-card-actions">
             <button type="button" class="btn btn-outline btn-sm" onclick="AdminUI.editProduct(${p.id})">✏️ Edit product</button>
-            <a class="ad-icon-btn" title="View on site" href="/product?id=${p.id}" target="_blank" rel="noopener">👁️</a>
+            <a class="ad-icon-btn" title="View on site" href="${BazDS.productPath(p)}" target="_blank" rel="noopener">👁️</a>
             <button type="button" class="ad-icon-btn danger" title="Delete product" onclick="AdminUI.deleteProduct(${p.id})">🗑️</button>
           </div>
         </div>
@@ -461,7 +461,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
           <td><button type="button" class="ad-stock-toggle ${p.stock?'in':'out'}" data-id="${p.id}">${p.stock?'In stock':'Out of stock'}</button></td>
           <td><div class="ad-row-actions"><button type="button" class="btn btn-primary btn-sm inv-update-btn" data-id="${p.id}">✏️ Update stock</button>
             <button type="button" class="ad-icon-btn" title="Edit product" onclick="AdminUI.editProduct(${p.id})">✏️</button>
-            <a class="ad-icon-btn" title="View on site" href="/product?id=${p.id}" target="_blank" rel="noopener">👁️</a>
+            <a class="ad-icon-btn" title="View on site" href="${BazDS.productPath(p)}" target="_blank" rel="noopener">👁️</a>
             <button type="button" class="ad-icon-btn danger" title="Delete product" onclick="AdminUI.deleteProduct(${p.id})">🗑️</button></div></td>
         </tr>`;}).join("") : `<tr><td colspan="8"><p class="ad-hint" style="margin:14px 0">No products match this search/filter.</p></td></tr>`);
     const scope = [table, grid].filter(Boolean);

@@ -381,10 +381,10 @@ function productCard(p){
   const rawTiers = Array.isArray(p.tiers) ? p.tiers : [];
   const hasPricing = rawTiers.length>0 && rawTiers.some(x=>x && x.price>0);
   return `<div class="pcard-wrap" data-pid="${p.id}"><div class="pcard tilt">
-    <a href="/product?id=${p.id}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${String(p.name).replace(/"/g,"&quot;")} with custom logo print" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
+    <a href="${BazDS.productPath(p)}"><div class="pimg"><img src="${T(p.img[0],480)}" ${SS(p.img[0],[240,360,480,720],"(max-width:640px) 48vw, (max-width:1000px) 32vw, 280px")} alt="${String(p.name).replace(/"/g,"&quot;")} with custom logo print" loading="lazy" decoding="async" width="480" height="480" onerror="imgFallback(this)"></div></a>
     <div class="pbody">
       ${p.profession? `<span class="pcat">${p.profession}</span>` : ""}
-      <h3><a href="/product?id=${p.id}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
+      <h3><a href="${BazDS.productPath(p)}" title="${String(p.name).replace(/"/g,'&quot;')}">${p.name}</a></h3>
       ${hasPricing ? `
       <div class="pprice-row">
         <span class="pprice">${money(t.price)}</span><small class="pprice-unit">/ pc</small>
@@ -750,7 +750,7 @@ function applyProductSeo(p){
   if(p.meta_keywords){ setKw(p.meta_keywords); }
   // canonical + social tags per product (the page is product.html?id=N, so each id gets its own canonical)
   const setHead = (sel, make, attr, val)=>{ let el=document.head.querySelector(sel); if(!el){ el=make(); document.head.appendChild(el); } el.setAttribute(attr, val); };
-  const pUrl = "https://www.bazarville.com/product?id=" + p.id;
+  const pUrl = "https://www.bazarville.com" + BazDS.productPath(p);
   const pImg = (p.img && p.img[0]) ? (/^https?:/.test(p.img[0]) ? p.img[0] : "https://www.bazarville.com/"+p.img[0].replace(/^\//,"")) : "https://www.bazarville.com/assets/og-image.png";
   setHead('link[rel="canonical"]', ()=>{const e=document.createElement("link"); e.rel="canonical"; return e;}, "href", pUrl);
   [["og:title",title],["og:description",desc],["og:url",pUrl],["og:image",pImg],["og:type","product"]].forEach(([k,v])=>
@@ -919,7 +919,7 @@ function initRecentlyViewedSection(){
   const section = document.querySelector("#recentlyViewedSection");
   if(!grid || !section) return;
   // On product.html itself, never show the product currently being viewed in its own row.
-  const currentId = Number(new URLSearchParams(location.search).get("id")) || null;
+  const currentId = BazDS.pageProductId();
   const ids = getRecentlyViewed().filter(id=>id!==currentId);
   const list = ids.map(id=>PRODUCTS.find(p=>p.id===id)).filter(Boolean).slice(0,8);
   if(!list.length){ section.style.display = "none"; return; }
@@ -1034,7 +1034,7 @@ ${p.colors.length?`        <div class="opt-title">Colour</div>
         <p class="ad-hint" style="margin-top:14px">MOQ ${p.moq} pcs • Bulk enquiry from ${p.bulk} pcs</p>
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">
           <a class="btn btn-wa btn-sm" id="qvWaBtn" target="_blank" href="${waLink(p, p.moq)}">🟢 WhatsApp Enquiry</a>
-          <a class="btn btn-primary btn-sm" href="/product?id=${p.id}">View full details →</a>
+          <a class="btn btn-primary btn-sm" href="${BazDS.productPath(p)}">View full details →</a>
         </div>
       </div>
     </div>`;
@@ -1164,7 +1164,7 @@ function initComparePage(){
   }
   const rows = [
     {label:"", render:p=>`<img src="${T(p.img[0],200)}" alt="${p.name}" style="width:90px;height:90px;object-fit:contain;border-radius:10px;background:var(--soft)" onerror="imgFallback(this)">`},
-    {label:"Product", render:p=>`<a href="/product?id=${p.id}"><b>${p.name}</b></a>`},
+    {label:"Product", render:p=>`<a href="${BazDS.productPath(p)}"><b>${p.name}</b></a>`},
     {label:"Price", render:p=>money(tierFor(p,p.moq).price)+" / pc"},
     {label:"MOQ", render:p=>p.moq+" pcs"},
     {label:"Material / Brand", render:p=>p.brand||"—"},
@@ -1474,7 +1474,7 @@ function pdStockHtml(p, colorHex, size){
 function initProductPage(){
   const el = document.querySelector("#pd-root");
   if(!el) return;
-  const id = Number(new URLSearchParams(location.search).get("id")) || PRODUCTS[0].id;
+  const id = BazDS.pageProductId() || PRODUCTS[0].id;
   const p = PRODUCTS.find(x=>x.id===id) || PRODUCTS[0];
   applyProductSeo(p);
   pushRecentlyViewed(p.id);
@@ -2276,7 +2276,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     PRODUCTS = products.length ? products : DEFAULT_PRODUCTS;
     // the product page needs the full row (colour galleries, colour stock, 360 view) for the one product it shows
     if(document.querySelector("#pd-root")){
-      const pid = Number(new URLSearchParams(location.search).get("id"));
+      const pid = BazDS.pageProductId();
       const full = pid ? await BazDS.getProductFull(pid).catch(()=>null) : null;
       if(full){ const i = PRODUCTS.findIndex(x=>x.id===full.id); if(i>=0) PRODUCTS[i] = full; else PRODUCTS.push(full); }
     }

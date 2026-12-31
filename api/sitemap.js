@@ -12,6 +12,7 @@ const STATIC = [
   ["/new-year-corporate-gifts-india", 0.7, "2026-12-27"],
   ["/about", 0.6, "2026-12-27"], ["/contact", 0.6, "2026-12-27"], ["/privacy", 0.3, "2026-12-27"],
 ];
+const slug = n => String(n || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "product";
 module.exports = async (req, res) => {
   let urls = STATIC.map(([p, pr, lm]) => ({ loc: SITE + p, pr, lm }));
   try {
@@ -19,10 +20,10 @@ module.exports = async (req, res) => {
     const url = /SUPABASE_URL\s*=\s*"([^"]+)"/.exec(cfg)[1], key = /SUPABASE_ANON_KEY\s*=\s*"([^"]+)"/.exec(cfg)[1];
     const h = { apikey: key, Authorization: `Bearer ${key}` };
     // use the row's own updated_at when the column exists; otherwise fall back to id/status only
-    let r = await fetch(`${url}/rest/v1/products?select=id,status,updated_at&order=id`, { headers: h });
-    if (!r.ok) r = await fetch(`${url}/rest/v1/products?select=id,status&order=id`, { headers: h });
+    let r = await fetch(`${url}/rest/v1/products?select=id,name,status,updated_at&order=id`, { headers: h });
+    if (!r.ok) r = await fetch(`${url}/rest/v1/products?select=id,name,status&order=id`, { headers: h });
     if (r.ok) (await r.json()).filter(p => !p.status || p.status === "published").forEach(p =>
-      urls.push({ loc: `${SITE}/product?id=${p.id}`, pr: 0.7, lm: p.updated_at ? String(p.updated_at).slice(0, 10) : null }));
+      urls.push({ loc: `${SITE}/product/${slug(p.name)}-${p.id}`, pr: 0.7, lm: p.updated_at ? String(p.updated_at).slice(0, 10) : null }));
   } catch (e) { /* fall back to the static pages only */ }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map(u => `  <url><loc>${u.loc}</loc>${u.lm ? `<lastmod>${u.lm}</lastmod>` : ""}<priority>${u.pr}</priority></url>`).join("\n") + `\n</urlset>\n`;

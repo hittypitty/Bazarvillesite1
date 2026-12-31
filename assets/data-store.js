@@ -829,8 +829,20 @@ const BazDS = (function(){
     return true;
   }
 
+  /** Clean product URL: /product/<name-slug>-<id>. Same rule is used by api/product.js and api/sitemap.js. */
+  function productSlug(name){
+    const t = String(name||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60).replace(/-+$/,"");
+    return t || "product";
+  }
+  function productPath(p){ return "/product/" + productSlug(p.name) + "-" + p.id; }
+  /** Product id of the page being viewed: /product/<slug>-<id> (new) or ?id=<id> (old links). */
+  function pageProductId(){
+    const m = /\/product\/(?:.*-)?(\d+)\/?$/.exec(location.pathname);
+    if(m) return Number(m[1]);
+    return Number(new URLSearchParams(location.search).get("id")) || null;
+  }
   return {
-    titleCase, getClient, getProducts, getProductFull, upsertProduct, deleteProduct,
+    productSlug, productPath, pageProductId, titleCase, getClient, getProducts, getProductFull, upsertProduct, deleteProduct,
     getCollections, upsertCollection, deleteCollection,
     getSettings, updateSettings, updateTrustedBrands, updateHomepage,
     logEnquiry, submitGeneralEnquiry, getEnquiries, updateEnquiry, addManualLead, uploadImage, uploadFile, thumb,

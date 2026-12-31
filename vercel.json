@@ -3,6 +3,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/product/:slug",
+      "destination": "/api/product?slug=:slug"
+    },
+    {
       "source": "/product",
       "destination": "/api/product"
     },
@@ -25,6 +29,14 @@
       "destination": "/product",
       "permanent": true
     },
+    { "source": "/careers", "destination": "/about", "permanent": true },
+    { "source": "/client-stories", "destination": "/about", "permanent": true },
+    { "source": "/shipping", "destination": "/contact#shipping", "permanent": true },
+    { "source": "/shipping-info", "destination": "/contact#shipping", "permanent": true },
+    { "source": "/faq", "destination": "/#faqSection", "permanent": true },
+    { "source": "/faqs", "destination": "/#faqSection", "permanent": true },
+    { "source": "/shop", "destination": "/products", "permanent": true },
+    { "source": "/home", "destination": "/", "permanent": true },
     {
       "source": "/index",
       "destination": "/",
