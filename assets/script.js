@@ -1078,7 +1078,7 @@ function initMobileNav(){
   const drawer = document.createElement("nav");
   drawer.id = "mobileNavDrawer"; drawer.className = "mnav-drawer";
   drawer.innerHTML = `
-    <div class="mnav-head"><a class="brand" href="index.html"><img src="assets/logo-96.png" srcset="assets/logo-96.png 96w, assets/logo-192.png 192w, assets/logo.png 447w" sizes="48px" width="48" height="48" alt="Bazarville"><b>Bazarville</b></a><button type="button" class="mnav-close" aria-label="Close menu">✕</button></div>
+    <div class="mnav-head"><a class="brand" href="index.html"><img src="/assets/logo-96.webp" srcset="/assets/logo-96.webp 96w, /assets/logo-192.webp 192w, /assets/logo.webp 447w" sizes="48px" width="48" height="48" alt="Bazarville"><b>Bazarville</b></a><button type="button" class="mnav-close" aria-label="Close menu">✕</button></div>
     <div class="mnav-links">
       <a href="products.html">Shop Products</a>
       <a href="galaxy.html">Shop by Profession</a>
