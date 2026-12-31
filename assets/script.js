@@ -2545,3 +2545,20 @@ function initTopbarSlider(){
   });
   window.addEventListener("pageshow", e=>{ if(e.persisted) location.reload(); });
 })();
+
+
+/* Safety net: any image that ends up without a useful alt gets a descriptive one (name from the nearest heading/title). */
+(function(){
+  const fix = ()=>{
+    document.querySelectorAll("img").forEach(im=>{
+      if(im.getAttribute("alt")) return;
+      if(im.closest("[aria-hidden='true']") && !im.closest(".pcard,.bx-card")) { if(im.getAttribute("alt")===null) im.setAttribute("alt",""); return; }
+      const host = im.closest(".pcard,.bx-card,.gc-card,article,li,a,figure,div");
+      const h = host && host.querySelector("h1,h2,h3,h4,b,strong");
+      const name = (h && h.textContent.trim().slice(0,80)) || im.getAttribute("title") || "";
+      im.setAttribute("alt", name ? name + " – custom branded corporate gift" : "Bazarville custom branded corporate gifts");
+    });
+  };
+  let t; const later = ()=>{ clearTimeout(t); t = setTimeout(fix, 300); };
+  document.addEventListener("DOMContentLoaded", ()=>{ fix(); new MutationObserver(later).observe(document.body,{childList:true,subtree:true}); });
+})();

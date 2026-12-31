@@ -436,7 +436,7 @@
     document.body.appendChild(c); var st = Stage(c, { snap: true, dpr: 1.5 }); st.size(); st.cam.position.set(0, 0.1, 6.6); st.cam.lookAt(0, 0, 0); st.cam.updateProjectionMatrix();
     $$('.bx-card', root).forEach(function (card) {
       var m = kit[card.dataset.model](); m.rotation.y = (m.rotation.y || 0) - 0.35; st.scene.add(m); st.render(); var url = c.toDataURL('image/png'); st.scene.remove(m);
-      var img = new Image(); img.alt = ''; img.src = url; card.querySelector('.bx-card-art').appendChild(img);
+      var img = new Image(); var tt = card.querySelector('h3,h4,b,strong'); img.alt = ((tt && tt.textContent.trim()) || 'Gift') + ' – custom branded corporate gift'; img.src = url; card.querySelector('.bx-card-art').appendChild(img);
     });
     st.destroy(); c.remove(); root.classList.add('bx-snapped');
   }
