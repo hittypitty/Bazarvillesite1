@@ -1377,3 +1377,12 @@ body{overflow-x:clip}
 .sk-short{width:55%}
 @keyframes skm{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk-img,.sk-line{animation:none}}
+
+/* line icons (replace emoji) */
+.ic{width:1.1em;height:1.1em;flex:none;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gate-icon .ic{width:1em;height:1em;stroke-width:1.6}
+.contact-row .ci .ic{width:20px;height:20px;vertical-align:middle}
+.ticker .ic{width:1em;height:1em;margin-right:4px}
+.btn .ic{margin-right:4px}
+/* keyboard focus: always visible on every interactive element */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible,[role="button"]:focus-visible{outline:2px solid #111;outline-offset:2px;box-shadow:0 0 0 4px rgba(198,244,50,.7)}

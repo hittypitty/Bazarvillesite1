@@ -949,7 +949,7 @@ function buildEnquiryModal(){
       <div class="enq-field"><label>What product are you looking for? *</label><textarea id="enqProduct" required placeholder="e.g. Black keychain - 5 pcs" rows="2"></textarea><small class="enq-hint">Write the product and quantity together, like: Black keychain - 5 pcs</small></div>
       <div class="enq-field"><label>Order deadline</label><input type="date" id="enqDeadline"></div>
       <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website</label><input type="text" id="enqWebsite" name="website" tabindex="-1" autocomplete="off"></div>
-      <button type="submit" class="btn btn-wa" style="width:100%;margin-top:6px">🟢 Send via WhatsApp</button>
+      <button type="submit" class="btn btn-wa" style="width:100%;margin-top:6px"><svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg> Send via WhatsApp</button>
     </form>
   </div>`;
   document.body.appendChild(modal);
@@ -1033,7 +1033,7 @@ ${p.colors.length?`        <div class="opt-title">Colour</div>
         <div class="pd-rating" id="qvStock" style="margin-top:12px"></div>
         <p class="ad-hint" style="margin-top:14px">MOQ ${p.moq} pcs • Bulk enquiry from ${p.bulk} pcs</p>
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">
-          <a class="btn btn-wa btn-sm" id="qvWaBtn" target="_blank" href="${waLink(p, p.moq)}">🟢 WhatsApp Enquiry</a>
+          <a class="btn btn-wa btn-sm" id="qvWaBtn" target="_blank" href="${waLink(p, p.moq)}"><svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg> WhatsApp Enquiry</a>
           <a class="btn btn-primary btn-sm" href="${BazDS.productPath(p)}">View full details →</a>
         </div>
       </div>
@@ -1087,7 +1087,7 @@ function initMobileNav(){
     </div>
     <div class="mnav-icons">
       <a href="wishlist.html">❤️ My Wishlist</a>
-      <button type="button" class="mnav-enquiry-btn">💬 WhatsApp Enquiry</button>
+      <button type="button" class="mnav-enquiry-btn"><svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg> WhatsApp Enquiry</button>
     </div>`;
   document.body.appendChild(overlay);
   document.body.appendChild(drawer);
@@ -1526,7 +1526,7 @@ function initProductPage(){
         <div class="threshold-msg" id="thresholdMsg"></div>
         <div style="display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;align-items:center">
           <button type="button" class="wish-btn pd-wish ${isWishlisted(p.id)?'active':''}" data-wish-id="${p.id}" title="Toggle wishlist"><span class="wish-icon">${isWishlisted(p.id)?'❤️':'🤍'}</span><span class="wish-label">${isWishlisted(p.id)?'Wishlisted':'Add to Wishlist'}</span></button>
-          <a id="waBtn" class="btn btn-wa" target="_blank" href="#">🟢 Send WhatsApp Enquiry</a>
+          <a id="waBtn" class="btn btn-wa" target="_blank" href="#"><svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg> Send WhatsApp Enquiry</a>
         </div>
         ${((p.details&&p.details.length)||p.desc)?`<div class="pd-details open" id="pdDetails">
           <button type="button" class="pd-details-head" id="pdDetailsToggle" aria-expanded="true"><span>${p.desc?"Description":"Additional Details"}</span><span class="pd-details-car">⌃</span></button>
@@ -1715,7 +1715,7 @@ function initProductPage(){
     const sizeEl = document.querySelector(".sizerow:not(#printOptRow) .sizebtn.active");
     const colorVal = colorEl ? (p.colors[Number(colorEl.dataset.c)] || "") : "";
     waBtn.href = waLink(p, qty, printOptEl ? (printOptEl.dataset.name||printOptEl.textContent) : "", colorVal, sizeEl ? sizeEl.textContent : "", printOptEl ? printOptEl.dataset.extra : 0);
-    waBtn.textContent = p.stock ? "🟢 Send WhatsApp Enquiry" : "🟢 Check Availability on WhatsApp";
+    waBtn.innerHTML = (p.stock ? "<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg> Send WhatsApp Enquiry" : "<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg> Check Availability on WhatsApp");
   }
   // +/- just nudge by 1 piece now — for a bigger jump, type the number
   // straight into the box (no slider any more; it never read as precise for
