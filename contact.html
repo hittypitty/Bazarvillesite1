@@ -30,7 +30,8 @@
 .contact-row a:hover{text-decoration:underline}
 .contact-map{border-radius:18px;overflow:hidden;border:1px solid var(--line);min-height:380px}
 .contact-map iframe{width:100%;height:100%;min-height:380px;border:0;display:block}
-.contact-social{display:flex;gap:12px;margin-top:22px}
+.contact-shell>*{min-width:0}
+.contact-social{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .contact-social a{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:30px;padding:9px 16px;font-weight:700;font-size:13.5px;color:var(--ink);transition:.2s}
 .contact-social a:hover{border-color:var(--ink);background:var(--ink);color:var(--lime)}
 @media(max-width:860px){.contact-shell{grid-template-columns:1fr}.contact-map{min-height:300px}.contact-map iframe{min-height:300px}}
@@ -71,19 +72,14 @@
       </div>
     </div>
 
-    <div class="contact-map reveal">
-      <iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
-        src="https://www.google.com/maps?q=Ram+Laxmi+Parisar,+Malviya+Nagar,+Bhopal,+Madhya+Pradesh+462003&output=embed"
-        title="Bazarville location on Google Maps"></iframe>
-    </div>
+    <div class="contact-map reveal"><div id="bzMap" role="region" aria-label="Map showing the Bazarville shop in Malviya Nagar, Bhopal" style="height:100%;min-height:380px;background:#eef0ec"><noscript><p style="padding:24px">Enable JavaScript to see the map.</p></noscript></div></div>
   </div>
 </div></section>
 
 <section class="section" id="find-us"><div class="container">
   <h2 style="margin:0 0 6px">Find us in Bhopal</h2>
   <p style="margin:0 0 16px;max-width:640px">Shop 6, Ground Floor, 46 Ram Laxmi Parisar, near Chappan Bhog Sweets, Malviya Nagar, Bhopal 462003. Open Monday to Saturday, 11 AM to 8 PM.</p>
-  <div id="bzMap" role="region" aria-label="Map showing the Bazarville shop in Malviya Nagar, Bhopal" style="height:380px;border-radius:16px;overflow:hidden;background:#eef0ec"><noscript><p style="padding:24px">Enable JavaScript to see the map.</p></noscript></div>
-  <p style="margin:14px 0 0"><a class="btn btn-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Shop+6+Ram+Laxmi+Parisar+Malviya+Nagar+Bhopal+462003">Get directions</a></p>
+  <p style="margin:0"><a class="btn btn-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Shop+6+Ram+Laxmi+Parisar+Malviya+Nagar+Bhopal+462003">Get directions</a></p>
 </div></section>
 
 <section class="section alt"><div class="container">
