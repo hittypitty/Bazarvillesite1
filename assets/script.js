@@ -405,7 +405,7 @@ function waLink(p, qty, printOpt, color, size, extra){
   const colorLine = color ? `%0AColour: ${colorName(p,color)||color}` : "";
   const sizeLine = size ? `%0ASize: ${size}` : "";
   const printLine = printOpt ? `%0APrinting option: ${printOpt}` : "";
-  const msg = `Hi Bazarville! I'm interested in *${p.name}* (Ref: ${ref()}).%0AQuantity: ${qty} pcs${colorLine}${sizeLine}${printLine}${hasPrice(p)?`%0AApplicable price: ${money(unit)}/pc`:""}%0APlease share more details.`;
+  const msg = `Hi Bazarville! I'm interested in *${p.name}* (Ref: ${ref()}).%0AQuantity: ${qty} pcs${colorLine}${sizeLine}${printLine}${hasPrice(p)?`%0AApplicable price: ${money(unit)}/pc`:""}%0AProduct link: ${encodeURIComponent("https://www.bazarville.com"+BazDS.productPath(p))}%0APlease share more details.`;
   return `https://wa.me/${SETTINGS.whatsappNumber||"919827869031"}?text=${msg}`;
 }
 
